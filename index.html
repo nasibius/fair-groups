@@ -139,13 +139,45 @@ h3.sub{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:22px;margin:
 <body>
 <header class="band">
 <div class="wrap">
-<div class="top">
-<div>
 <p class="who">MATH 301 · Team 3 · Baku Higher Oil School</p>
-<h1>Fair project groups at no extra cost</h1>
+<h1>Fair project groups</h1>
+<p class="lede" style="margin-top:10px">Splitting a class into the fewest project groups of at most four, with no conflicts inside a group and a common free time for every group.</p>
 </div>
-<p class="lede">We split a class into the fewest project groups of at most four, with no conflict inside any group and a common free time for every group. Try the core idea yourself, then run our program on a whole class below.</p>
+</header>
+
+<section class="band" id="run">
+<div class="wrap">
+<h2>Run our program</h2>
+<p class="muted" style="max-width:72ch">Our solver, running in the browser. Pick a class and press Run: it builds the conflict graph, finds the fewest groups, and checks every group against the timetables. Classes 0 to 99 are the classes from our report.</p>
+<form class="ctl" id="ctl" onsubmit="return false">
+<label>Class number<input id="cSeed" type="number" min="0" max="999999" value="0" inputmode="numeric"></label>
+<label>Students<select id="cN"><option>12</option><option>16</option><option>20</option><option>24</option><option selected>30</option><option>36</option><option>40</option></select></label>
+<label>Timetables<select id="cMode">
+<option value="normal" selected>Normal week</option>
+<option value="nosat">Nobody free on Saturday</option>
+<option value="busier">Busier (more jobs)</option>
+<option value="much">Much busier</option>
+<option value="extreme">Extremely busy</option>
+</select></label>
+<div class="ctlb"><button type="button" id="cNew">New random class</button><button type="button" class="primary" id="cRun">Run</button></div>
+</form>
+<div class="out" id="out" aria-live="polite">
+<div class="head" id="rHead"><p class="muted">Running…</p></div>
+<div class="two">
+<div><h3 class="sub">The groups</h3><p class="muted small" style="margin-bottom:10px">Tap a group to see when it can meet.</p><div class="cards" id="rCards"></div></div>
+<div><h3 class="sub">When the class is free</h3><p class="muted small" style="margin-bottom:10px">Students free for each two-hour block. The outlined blocks are when the selected group can meet.</p><div id="rHeat"></div></div>
 </div>
+<h3 class="sub" style="margin-top:28px">All nine rules for this class</h3>
+<p class="muted small" style="max-width:72ch;margin-bottom:10px"><code>(D,&nbsp;r)</code>: two students conflict if they share fewer than <i>r</i> free blocks Monday to Saturday; <code>(W,&nbsp;r)</code>: weekdays only.</p>
+<div class="tw"><table class="rt"><thead><tr><th>Rule</th><th>Conflicts</th><th>Lower bound</th><th>Fewest groups</th></tr></thead><tbody id="rRules"></tbody></table></div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="method">
+<div class="wrap">
+<h2>How it works</h2>
+<p class="muted" style="max-width:70ch">Each student is a point; a line joins two students who cannot be in one group. Groups are colours: joined students get different colours, at most four per colour.</p>
 <div class="board" id="play">
 <div class="fig"><svg id="g" viewBox="0 0 640 430" role="group" aria-label="Conflict graph of ten students, A to J. Lines join students who cannot be in the same group."></svg></div>
 <div class="panel">
@@ -166,43 +198,8 @@ h3.sub{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:22px;margin:
 <div class="why" id="why"><b>Why 3 is impossible.</b> A, B, C and D all conflict with each other, so each needs its own group: at least 4 groups, whatever the seat count says. Four works, in 330 different ways. Finding the largest such set (a clique) is one of the lower bounds our program uses.</div>
 </div>
 </div>
-</div>
-</header>
 
-<section class="band alt" id="run">
-<div class="wrap">
-<h2>Run our program</h2>
-<p class="muted" style="max-width:72ch">This is our solver running in your browser. It builds a simulated class with the same generator as our report, so classes 0 to 99 are exactly the classes in our results. It then finds the fair rule and the groups, and checks every group against the raw timetables.</p>
-<form class="ctl" id="ctl" onsubmit="return false">
-<label>Class number<input id="cSeed" type="number" min="0" max="999999" value="0" inputmode="numeric"></label>
-<label>Students<select id="cN"><option>12</option><option>16</option><option>20</option><option>24</option><option selected>30</option><option>36</option><option>40</option></select></label>
-<label>Timetables<select id="cMode">
-<option value="normal" selected>Normal week</option>
-<option value="nosat">Nobody free on Saturday</option>
-<option value="busier">Busier (more jobs)</option>
-<option value="much">Much busier</option>
-<option value="extreme">Extremely busy</option>
-</select></label>
-<div class="ctlb"><button type="button" id="cNew">New random class</button><button type="button" class="primary" id="cRun">Run</button></div>
-</form>
-<div class="out" id="out" aria-live="polite">
-<div class="head" id="rHead"><p class="muted">Running…</p></div>
-<div class="two">
-<div><h3 class="sub">The groups</h3><p class="muted small" style="margin-bottom:10px">Tap a group to see when it can meet.</p><div class="cards" id="rCards"></div></div>
-<div><h3 class="sub">When the class is free</h3><p class="muted small" style="margin-bottom:10px">Students free for each two-hour block. The outlined blocks are when the selected group can meet.</p><div id="rHeat"></div></div>
-</div>
-<h3 class="sub" style="margin-top:28px">All nine rules for this class</h3>
-<p class="muted small" style="max-width:72ch;margin-bottom:10px">A rule <code>(D,&nbsp;r)</code> joins two students who share fewer than <i>r</i> free blocks from Monday to Saturday; <code>(W,&nbsp;r)</code> counts weekdays only. Stricter rules mean more conflicts and can need more groups. The fair rule is the strictest one that still allows ⌈n/4⌉ groups of three or four with a common free time.</p>
-<div class="tw"><table class="rt"><thead><tr><th>Rule</th><th>Conflicts</th><th>Lower bound</th><th>Fewest groups</th></tr></thead><tbody id="rRules"></tbody></table></div>
-</div>
-</div>
-</section>
-
-<section class="band" id="method">
-<div class="wrap">
-<h2>How our method works</h2>
-<p class="muted" style="max-width:70ch">Each student is a vertex of a graph. Two students are joined by an edge if one asked not to work with the other, or if they share too few free two-hour blocks under the chosen rule. A grouping is a coloring: joined students get different colors, and each color is used at most four times.</p>
-<div class="map">
+<div class="map" style="margin-top:24px">
 <div><b>Student</b><span class="muted">vertex</span></div>
 <div><b>Conflict</b><span class="muted">edge</span></div>
 <div><b>Project group</b><span class="muted">color class</span></div>
@@ -215,33 +212,14 @@ h3.sub{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:22px;margin:
 <div class="step"><div class="n">4</div><h3>Cover</h3><p>Exact cover (Algorithm X): choose whole groups so every student is in exactly one.</p></div>
 <div class="step"><div class="n">5</div><h3>Check</h3><p>An independent checker re-reads the raw availability grid for every grouping.</p></div>
 </div>
-<p class="muted small" style="margin-top:14px">The fair rule is the strictest rule that still allows ⌈n/4⌉ groups of three or four, each with a common free block.</p>
-</div>
-</section>
 
-<section class="band alt" id="results">
-<div class="wrap">
-<h2>Eight groups in every simulated class</h2>
-<p class="muted" style="max-width:70ch">The survey data had not been released, so these results come from 100 simulated classes of 30 students, not from real answers.</p>
-<div class="res">
-<div class="big">
-<div><b>100 / 100</b><span class="muted">classes: the fair rule gives 8 groups, six of four and two of three</span></div>
-<div><b>99 / 100</b><span class="muted">classes: every group shares at least two free blocks; only 6 of 800 groups share just one</span></div>
-<div><b>900 / 900</b><span class="muted">runs proved optimal, and a common meeting time never forced an extra group</span></div>
-</div>
-<div>
-<div class="key"><span><i style="background:var(--blue)"></i>classes needing more than 8 groups</span><span><i style="background:var(--orange)"></i>classes where the rule is the fair rule</span></div>
-<div class="chart" id="chart"></div>
-<p class="muted small" style="margin-top:10px">Rules run from loose (top) to strict (bottom). <i>D</i> counts Monday to Saturday, <i>W</i> weekdays only, and the number is how many shared free blocks a pair needs. Numbers on the right: blue · orange, out of 100 classes.</p>
-</div>
-</div>
 </div>
 </section>
 
 <section class="band" id="code">
 <div class="wrap">
 <h2>The program</h2>
-<p class="muted" style="max-width:70ch">Two Python files, standard library only. <code>grouping.py</code> is the solver; <code>run_all.py</code> runs every test and experiment in our report. Run <code>python3 run_all.py</code>; it takes about six and a half minutes. The demo above runs <code>engine.js</code>, a JavaScript version of <code>grouping.py</code>. We checked it against the Python program: on all 100 classes of our report it gives the same fewest number of groups under all nine rules, the same proof status and the same fair rule.</p>
+<p class="muted" style="max-width:70ch"><code>grouping.py</code> is the solver and <code>run_all.py</code> runs all our tests (<code>python3 run_all.py</code>). <code>engine.js</code> is the same solver in JavaScript, used by the demo above; it gives the same answers as the Python version on all 100 test classes.</p>
 <details class="code" open><summary><span>grouping.py</span><button type="button" data-copy="c1">Copy</button></summary><pre id="c1"><code>&quot;&quot;&quot;Team 3, D5: fewest conflict-free project groups of at most four students (model of D4).&quot;&quot;&quot;
 import functools, itertools, math, random
 
@@ -861,26 +839,9 @@ if __name__ == &#x27;__main__&#x27;:
 </div>
 </section>
 
-<section class="band alt" id="story">
-<div class="wrap">
-<h2>How we built it</h2>
-<p class="muted" style="max-width:70ch">The project grew in six graded steps over the semester, each one using the instructor’s feedback on the last.</p>
-<ol class="tl">
-<li><span class="wk">Week 4 · D1</span><p>Problem exploration: we chose the grouping problem and why it matters.</p></li>
-<li><span class="wk">Week 5 · D2</span><p>Problem narrative: the question, what counts as a conflict, and a survey in which the instructor replaces names with random codes.</p></li>
-<li><span class="wk">Week 7 · D3</span><p>Approach plan: graph coloring with a size limit, lower and upper bounds, and a verification plan.</p></li>
-<li><span class="wk">Week 8 · D4</span><p>Mathematical model: notation, assumptions, the formal problems and Propositions 1 to 3, with a hand-checked six-student example.</p></li>
-<li><span class="wk">Week 9 · D5</span><p>First program and results: exact search, our degree bound (Proposition 4), and 100 simulated classes.</p></li>
-<li><span class="wk">Week 10 · D6</span><p>Draft report: DSATUR ordering, exact cover, the fair rule with groups of three or four, and sensitivity tests.</p></li>
-<li><span class="wk">Week 11</span><p>Final report and this presentation.</p></li>
-</ol>
-</div>
-</section>
-
-<footer class="band">
+<footer class="band alt">
 <div class="wrap">
 <p><b>Team 3:</b> Mehemmedsalih Nasibli, Nasib Suleymanov, Aykhan Damirchiyev, Ravan Guliyev, Omar Alirzayev. Lecturer: Samra Aghayeva.</p>
-<p>Main sources: Oakley, Felder, Brent &amp; Elhajj (2004), Turning student groups into effective teams; Rosen (2019), Discrete Mathematics and Its Applications; Hansen, Hertz &amp; Kuplinsky (1993); Hajnal &amp; Szemerédi (1970); Brélaz (1979); Knuth (2000).</p>
 </div>
 </footer>
 
@@ -948,9 +909,6 @@ document.getElementById('bClique').addEventListener('click', () => { showClique 
 document.getElementById('bAnswer').addEventListener('click', () => { NAMES.forEach(n => grp[n] = ANSWER[n]); render(); });
 document.getElementById('bReset').addEventListener('click', () => { NAMES.forEach(n => grp[n] = 0); showClique = false; document.getElementById('bClique').textContent = 'Show the hidden clique'; document.getElementById('why').classList.remove('show'); render(); });
 render();
-const R = [['(D, 1)', 0, 0], ['(W, 1)', 0, 1], ['(D, 2)', 0, 0], ['(D, 3)', 6, 3], ['(W, 2)', 1, 17], ['(W, 3)', 20, 27], ['(W, 4)', 46, 26], ['(W, 5)', 73, 22], ['(W, 6)', 96, 4]];
-const bar = (v, c) => '<div class="bar ' + (v ? c : 'z') + '" style="width:' + Math.max(v, 1) + '%" title="' + v + ' of 100"></div>';
-document.getElementById('chart').innerHTML = R.map(([n, a, b]) => '<div class="row"><code>' + n + '</code><div class="bars">' + bar(a, 'b') + bar(b, 'o') + '</div><span class="v">' + a + ' · ' + b + '</span></div>').join('');
 document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async e => {
   e.preventDefault();
   try { await navigator.clipboard.writeText(document.getElementById(btn.dataset.copy).textContent); btn.textContent = 'Copied'; }
