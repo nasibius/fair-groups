@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fair Groups Project</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400..600&family=DM+Sans:wght@400..700&display=swap">
+<style>
+/* VOICE everyday learning page for classmates who scanned a QR code in class; calm, clear, a little playful
+   IDEA the class timetable and its conflict graph, the same printed look as our slides
+   PICTURE a live conflict graph: tap students into groups and watch conflicts light up
+   COLOUR paper ground, deep ink, blue and orange for groups (as in the slides), slate and mustard as extra groups
+   TYPE Fraunces for titles, DM Sans for text
+   LAYOUT laptop: title row, then puzzle board with its checker beside it; phone: title, board, checker, then sections */
+:root{color-scheme:light dark;--bg:light-dark(#F3EFE6,#121C26);--card:light-dark(#FBF9F4,#1B2834);--ink:light-dark(#16222E,#F1ECE2);--soft:light-dark(#4A5562,#B9C4CF);--line:light-dark(#D6CDBB,#34465A);--blue:#2A78D6;--orange:#EB6834;--slate:light-dark(#3A4C5F,#8FA3B8);--mustard:#E2B53B;--bad:light-dark(#C4321B,#FF7A5C);--edge:light-dark(#9AA0A6,#5E6E7E);--free:light-dark(#FBF9F4,#22313F)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",Arial,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:500;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:12px}
+h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 12px}
+.muted{color:var(--soft)}
+.small{font-size:14px}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px 48px;align-items:end;margin-bottom:22px}
+.lede{font-size:17px;color:var(--soft);max-width:56ch;margin:0}
+.who{font-size:14px;color:var(--soft);margin-bottom:10px}
+.board{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.fig{position:relative;aspect-ratio:640/430;width:100%}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.node{cursor:pointer}
+.node:focus{outline:none}
+.node:focus-visible circle.ring{stroke:var(--blue);stroke-width:5}
+.node text{font:700 20px "DM Sans",Arial,sans-serif;pointer-events:none}
+.panel{display:flex;flex-direction:column;gap:14px}
+.ask{font-family:Fraunces,Georgia,serif;font-size:24px;line-height:1.2;margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font:500 28px/1.1 Fraunces,Georgia,serif;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--soft)}
+.msg{border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--blue) 12%,transparent);font-size:15px;min-height:72px}
+.msg.ok{background:color-mix(in srgb,var(--blue) 20%,transparent)}
+.msg.bad{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--soft)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px "DM Sans",Arial,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.why{display:none;font-size:15px;border-left:0;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--orange) 14%,transparent)}
+.why.show{display:block}
+.alt{background:var(--card);border-block:1px solid var(--line)}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:20px}
+.step{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px}
+.step .n{font:500 30px/1 Fraunces,Georgia,serif;color:var(--orange);margin-bottom:8px}
+.step p{font-size:15px;color:var(--soft);margin:0}
+.map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:8px}
+.map div{border-top:2px solid var(--line);padding-top:10px}
+.map b{display:block;font-family:Fraunces,Georgia,serif;font-weight:500;font-size:20px}
+.res{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:32px;margin-top:18px}
+.big{display:grid;gap:14px}
+.big div{border-top:2px solid var(--line);padding-top:10px}
+.big b{display:block;font:500 clamp(30px,4vw,40px)/1.1 Fraunces,Georgia,serif;font-variant-numeric:tabular-nums}
+.chart{display:grid;gap:9px}
+.row{display:grid;grid-template-columns:4.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center}
+.row .v{font-size:13px;color:var(--soft);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row code{font:600 14px ui-monospace,Consolas,monospace;white-space:nowrap}
+.bars{display:grid;gap:3px}
+.bar{height:12px;border-radius:6px;min-width:2px}
+.bar.b{background:var(--blue)}
+.bar.o{background:var(--orange)}
+.bar.z{background:var(--line)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft);margin-bottom:6px}
+.key i{display:inline-block;width:22px;height:10px;border-radius:5px;margin-right:6px;vertical-align:0}
+.code{margin-top:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.code summary{cursor:pointer;padding:14px 16px;font-weight:700;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.code pre{margin:0;padding:14px 16px;overflow-x:auto;border-top:1px solid var(--line);font:13px/1.5 ui-monospace,Consolas,"Courier New",monospace;max-height:520px}
+.tl{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:0}
+.tl li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+.tl .wk{font-weight:700;white-space:nowrap}
+.tl p{margin:0;color:var(--soft)}
+footer{font-size:14px;color:var(--soft)}
+footer p{margin:0 0 6px}
+@media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.map{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.top,.board,.res{grid-template-columns:minmax(0,1fr)}.board{padding:12px}}
+@media(max-width:460px){.steps{grid-template-columns:minmax(0,1fr)}.stats{gap:6px}.tl li{grid-template-columns:minmax(0,1fr);gap:2px}}
+@media(prefers-reduced-motion:no-preference){.node circle.fill{transition:fill .25s ease}.edge{transition:stroke .25s ease,stroke-width .25s ease}}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin:18px 0 22px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
+.ctl label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--soft)}
+.ctl input,.ctl select{font:500 16px "DM Sans",Arial,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.ctl input{width:8.5em}
+.ctl input:focus-visible,.ctl select:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.ctlb{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.head{margin-bottom:22px}
+.head .big1{font:500 clamp(26px,3.4vw,36px)/1.15 Fraunces,Georgia,serif;margin:0 0 6px;text-wrap:balance}
+.head p{margin:0 0 10px;max-width:72ch}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.chip.ok{border-color:color-mix(in srgb,var(--blue) 50%,var(--line))}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+h3.sub{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:22px;margin:0 0 2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.gc{text-align:left;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;min-height:44px;display:grid;gap:6px}
+.gc:hover{border-color:var(--ink)}
+.gc[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}
+.gc .t{font-size:13px;font-weight:700;color:var(--soft)}
+.gc .m{display:flex;flex-wrap:wrap;gap:4px}
+.gc .m span{font:600 13px ui-monospace,Consolas,monospace;padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--blue) 14%,transparent)}
+.gc .w{font-size:13px;color:var(--soft);line-height:1.35}
+.heat{display:grid;grid-template-columns:2.6em repeat(11,minmax(0,1fr));gap:2px;font-size:11px}
+.heat .h{color:var(--soft);text-align:center;font-variant-numeric:tabular-nums;padding-bottom:2px;white-space:nowrap}
+.heat .d{color:var(--soft);font-weight:700;display:flex;align-items:center;font-size:12px}
+.heat .c{height:clamp(24px,3.2vw,34px);border-radius:4px;display:flex;align-items:center;justify-content:center;font-weight:600;font-variant-numeric:tabular-nums;position:relative}
+.heat .c.sel::after{content:"";position:absolute;inset:-1px;border:3px solid var(--orange);border-radius:5px}
+.heat .c.off{opacity:.35}
+.hkey{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--soft);margin-top:10px;flex-wrap:wrap}
+.hkey .g{display:flex;gap:2px}
+.hkey .g i{width:16px;height:12px;border-radius:3px;display:block}
+.hkey .o{width:16px;height:12px;border:3px solid var(--orange);border-radius:4px;display:inline-block}
+.tw{overflow-x:auto}
+.rt{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.rt th{text-align:left;font-size:13px;color:var(--soft);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+.rt td{padding:8px 10px;border-bottom:1px solid var(--line)}
+.rt td:first-child{font:600 14px ui-monospace,Consolas,monospace;white-space:nowrap}
+.rt tr.fair td{background:color-mix(in srgb,var(--orange) 14%,transparent)}
+.tag{font:700 12px "DM Sans",Arial,sans-serif;color:var(--bg);background:var(--orange);padding:2px 7px;border-radius:999px;margin-left:6px;white-space:nowrap}
+.dim{color:var(--soft)}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.ctlb{margin-left:0;width:100%}.ctlb button{flex:1}}
+@media(max-width:420px){.heat{font-size:9px;grid-template-columns:2.5em repeat(11,minmax(0,1fr))}.heat .d{font-size:10px}.heat .h{font-size:9px}.rt{font-size:14px}.rt th,.rt td{padding:7px 6px}}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap">
+<div class="top">
+<div>
+<p class="who">MATH 301 · Team 3 · Baku Higher Oil School</p>
+<h1>Fair project groups at no extra cost</h1>
+</div>
+<p class="lede">We split a class into the fewest project groups of at most four, with no conflict inside any group and a common free time for every group. Try the core idea yourself, then run our program on a whole class below.</p>
+</div>
+<div class="board" id="play">
+<div class="fig"><svg id="g" viewBox="0 0 640 430" role="group" aria-label="Conflict graph of ten students, A to J. Lines join students who cannot be in the same group."></svg></div>
+<div class="panel">
+<p class="ask">Can you split these 10 students into 3 groups?</p>
+<p class="muted small" style="margin:0">Tap a student to change their group. A line means the two conflict and cannot share a group. At most four per group.</p>
+<div class="legend" id="legend"></div>
+<div class="stats">
+<div class="stat"><b id="sUsed">0</b><span>groups used</span></div>
+<div class="stat"><b id="sBad">0</b><span>conflicts</span></div>
+<div class="stat"><b id="sPlaced">0/10</b><span>placed</span></div>
+</div>
+<div class="msg" id="msg" aria-live="polite">Seats alone say 3 groups are enough: 10 students, four per group. Give it a try.</div>
+<div class="btns">
+<button class="primary" id="bClique" type="button">Show the hidden clique</button>
+<button id="bAnswer" type="button">Show an answer</button>
+<button id="bReset" type="button">Reset</button>
+</div>
+<div class="why" id="why"><b>Why 3 is impossible.</b> A, B, C and D all conflict with each other, so each needs its own group: at least 4 groups, whatever the seat count says. Four works, in 330 different ways. Finding the largest such set (a clique) is one of the lower bounds our program uses.</div>
+</div>
+</div>
+</div>
+</header>
+
+<section class="band alt" id="run">
+<div class="wrap">
+<h2>Run our program</h2>
+<p class="muted" style="max-width:72ch">This is our solver running in your browser. It builds a simulated class with the same generator as our report, so classes 0 to 99 are exactly the classes in our results. It then finds the fair rule and the groups, and checks every group against the raw timetables.</p>
+<form class="ctl" id="ctl" onsubmit="return false">
+<label>Class number<input id="cSeed" type="number" min="0" max="999999" value="0" inputmode="numeric"></label>
+<label>Students<select id="cN"><option>12</option><option>16</option><option>20</option><option>24</option><option selected>30</option><option>36</option><option>40</option></select></label>
+<label>Timetables<select id="cMode">
+<option value="normal" selected>Normal week</option>
+<option value="nosat">Nobody free on Saturday</option>
+<option value="busier">Busier (more jobs)</option>
+<option value="much">Much busier</option>
+<option value="extreme">Extremely busy</option>
+</select></label>
+<div class="ctlb"><button type="button" id="cNew">New random class</button><button type="button" class="primary" id="cRun">Run</button></div>
+</form>
+<div class="out" id="out" aria-live="polite">
+<div class="head" id="rHead"><p class="muted">Running…</p></div>
+<div class="two">
+<div><h3 class="sub">The groups</h3><p class="muted small" style="margin-bottom:10px">Tap a group to see when it can meet.</p><div class="cards" id="rCards"></div></div>
+<div><h3 class="sub">When the class is free</h3><p class="muted small" style="margin-bottom:10px">Students free for each two-hour block. The outlined blocks are when the selected group can meet.</p><div id="rHeat"></div></div>
+</div>
+<h3 class="sub" style="margin-top:28px">All nine rules for this class</h3>
+<p class="muted small" style="max-width:72ch;margin-bottom:10px">A rule <code>(D,&nbsp;r)</code> joins two students who share fewer than <i>r</i> free blocks from Monday to Saturday; <code>(W,&nbsp;r)</code> counts weekdays only. Stricter rules mean more conflicts and can need more groups. The fair rule is the strictest one that still allows ⌈n/4⌉ groups of three or four with a common free time.</p>
+<div class="tw"><table class="rt"><thead><tr><th>Rule</th><th>Conflicts</th><th>Lower bound</th><th>Fewest groups</th></tr></thead><tbody id="rRules"></tbody></table></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="method">
+<div class="wrap">
+<h2>How our method works</h2>
+<p class="muted" style="max-width:70ch">Each student is a vertex of a graph. Two students are joined by an edge if one asked not to work with the other, or if they share too few free two-hour blocks under the chosen rule. A grouping is a coloring: joined students get different colors, and each color is used at most four times.</p>
+<div class="map">
+<div><b>Student</b><span class="muted">vertex</span></div>
+<div><b>Conflict</b><span class="muted">edge</span></div>
+<div><b>Project group</b><span class="muted">color class</span></div>
+<div><b>Fewest groups</b><span class="muted">χ₄(G), the bounded chromatic number</span></div>
+</div>
+<div class="steps">
+<div class="step"><div class="n">1</div><h3>Build</h3><p>A conflict graph for each of nine rules, from one shared block on any day to six shared blocks on weekdays.</p></div>
+<div class="step"><div class="n">2</div><h3>Bound</h3><p>Lower bounds: seats ⌈n/4⌉, the largest clique, and our degree bound. Upper bound: a greedy grouping.</p></div>
+<div class="step"><div class="n">3</div><h3>Search</h3><p>Backtracking in DSATUR order: always place the student with the fewest groups left.</p></div>
+<div class="step"><div class="n">4</div><h3>Cover</h3><p>Exact cover (Algorithm X): choose whole groups so every student is in exactly one.</p></div>
+<div class="step"><div class="n">5</div><h3>Check</h3><p>An independent checker re-reads the raw availability grid for every grouping.</p></div>
+</div>
+<p class="muted small" style="margin-top:14px">The fair rule is the strictest rule that still allows ⌈n/4⌉ groups of three or four, each with a common free block.</p>
+</div>
+</section>
+
+<section class="band alt" id="results">
+<div class="wrap">
+<h2>Eight groups in every simulated class</h2>
+<p class="muted" style="max-width:70ch">The survey data had not been released, so these results come from 100 simulated classes of 30 students, not from real answers.</p>
+<div class="res">
+<div class="big">
+<div><b>100 / 100</b><span class="muted">classes: the fair rule gives 8 groups, six of four and two of three</span></div>
+<div><b>99 / 100</b><span class="muted">classes: every group shares at least two free blocks; only 6 of 800 groups share just one</span></div>
+<div><b>900 / 900</b><span class="muted">runs proved optimal, and a common meeting time never forced an extra group</span></div>
+</div>
+<div>
+<div class="key"><span><i style="background:var(--blue)"></i>classes needing more than 8 groups</span><span><i style="background:var(--orange)"></i>classes where the rule is the fair rule</span></div>
+<div class="chart" id="chart"></div>
+<p class="muted small" style="margin-top:10px">Rules run from loose (top) to strict (bottom). <i>D</i> counts Monday to Saturday, <i>W</i> weekdays only, and the number is how many shared free blocks a pair needs. Numbers on the right: blue · orange, out of 100 classes.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="code">
+<div class="wrap">
+<h2>The program</h2>
+<p class="muted" style="max-width:70ch">Two Python files, standard library only. <code>grouping.py</code> is the solver; <code>run_all.py</code> runs every test and experiment in our report. Run <code>python3 run_all.py</code>; it takes about six and a half minutes. The demo above runs <code>engine.js</code>, a JavaScript version of <code>grouping.py</code>. We checked it against the Python program: on all 100 classes of our report it gives the same fewest number of groups under all nine rules, the same proof status and the same fair rule.</p>
+<details class="code" open><summary><span>grouping.py</span><button type="button" data-copy="c1">Copy</button></summary><pre id="c1"><code>&quot;&quot;&quot;Team 3, D5: fewest conflict-free project groups of at most four students (model of D4).&quot;&quot;&quot;
+import functools, itertools, math, random
+
+ALL, WEEK, CAP = frozenset(range(6)), frozenset(range(5)), 4  # D = Mon-Sat, W = Mon-Fri
+# grid[d][j] = 1 if the student is free in hour 9+j on day d (6 x 12 = 72 cells)
+
+def free_blocks(grid, days):
+    &quot;&quot;&quot;beta(s): free two-hour blocks (d, 9+j) on the days in D&#x27;, stored as a bit string.&quot;&quot;&quot;
+    return sum(1 &lt;&lt; (d * 11 + j) for d in days for j in range(11)
+               if grid[d][j] and grid[d][j + 1])
+
+def conflict_graph(grids, avoid, rule):
+    &quot;&quot;&quot;Edge = fewer than r shared blocks, or an avoid request in either direction.&quot;&quot;&quot;
+    days, r = rule
+    beta = [free_blocks(g, days) for g in grids]
+    adj = [set() for _ in grids]
+    for u, v in itertools.combinations(range(len(grids)), 2):
+        if bin(beta[u] &amp; beta[v]).count(&#x27;1&#x27;) &lt; r: adj[u].add(v); adj[v].add(u)
+    for u, v in avoid: adj[u].add(v); adj[v].add(u)
+    return adj, beta
+
+def max_clique(adj):
+    &quot;&quot;&quot;Bron-Kerbosch with pivoting: returns a largest clique.&quot;&quot;&quot;
+    best = []
+    def bk(R, P, X):
+        nonlocal best
+        if not P and not X and len(R) &gt; len(best): best = R
+        if not P or len(R) + len(P) &lt;= len(best): return
+        u = max(P | X, key=lambda w: len(adj[w] &amp; P))
+        for v in list(P - adj[u]):
+            bk(R + [v], P &amp; adj[v], X &amp; adj[v]); P = P - {v}; X = X | {v}
+    bk([], set(range(len(adj))), set())
+    return best
+
+def degree_bound(adj):
+    &quot;&quot;&quot;Proposition 4: k &gt;= sum of 1/min(4, n - deg v).&quot;&quot;&quot;
+    n = len(adj)
+    return math.ceil(sum(1 / min(CAP, n - len(a)) for a in adj) - 1e-9)
+
+def greedy(adj, beta=None):
+    &quot;&quot;&quot;Welsh-Powell with capacity: largest degree first, first group that fits.&quot;&quot;&quot;
+    groups, masks = [], []
+    for v in sorted(range(len(adj)), key=lambda x: -len(adj[x])):
+        for i, g in enumerate(groups):
+            if len(g) &lt; CAP and not adj[v] &amp; g and (beta is None or masks[i] &amp; beta[v]):
+                g.add(v)
+                if beta: masks[i] &amp;= beta[v]
+                break
+        else:
+            groups.append({v}); masks.append(beta[v] if beta else 0)
+    return groups
+
+def exact(adj, k, clique, beta=None, limit=2_000_000):
+    &quot;&quot;&quot;Backtracking in DSATUR order: always place the student with the fewest possible groups.
+    Looks for at most k conflict-free groups of at most 4 (sharing a block if beta is given).
+    Returns the groups, None if none exist, or &#x27;timeout&#x27; after `limit` steps.&quot;&quot;&quot;
+    n = len(adj); where = [-1] * n; groups, masks, steps = [], [], [0]
+    def fits(v, i):
+        return (len(groups[i]) &lt; CAP and not adj[v] &amp; groups[i]
+                and (beta is None or masks[i] &amp; beta[v]))
+    def join(v, i):
+        old = masks[i]; groups[i].add(v); where[v] = i
+        if beta: masks[i] &amp;= beta[v]
+        return old
+    def leave(v, i, old):
+        groups[i].remove(v); where[v] = -1; masks[i] = old
+    def open_group(v):
+        groups.append({v}); masks.append(beta[v] if beta else 0); where[v] = len(groups) - 1
+    for v in clique:                                     # a clique needs separate groups
+        open_group(v)
+    def place(left):
+        steps[0] += 1
+        if steps[0] &gt; limit: raise TimeoutError
+        free = [v for v in range(n) if where[v] &lt; 0]
+        seats = (k - len(groups)) * CAP                  # seats someone could still fill
+        for i, g in enumerate(groups):
+            seats += min(CAP - len(g), sum(fits(v, i) for v in free))
+        if seats &lt; left: return False
+        if left == 0: return True
+        best = None
+        for v in free:                                   # DSATUR: fewest options first
+            opts = [i for i in range(len(groups)) if fits(v, i)]
+            new = len(groups) &lt; k and (beta is None or beta[v] != 0)
+            if not opts and not new: return False
+            key = (len(opts) + new, -len(adj[v]))
+            if best is None or key &lt; best[0]: best = (key, v, opts, new)
+        _, v, opts, new = best
+        for i in opts:
+            old = join(v, i)
+            if place(left - 1): return True
+            leave(v, i, old)
+        if new:
+            open_group(v)
+            if place(left - 1): return True
+            groups.pop(); masks.pop(); where[v] = -1
+        return False
+    try:
+        return [set(g) for g in groups] if place(n - len(clique)) else None
+    except TimeoutError:
+        return &#x27;timeout&#x27;
+
+def cover(adj, k, beta=None, low=3, people=None, m=1):
+    &quot;&quot;&quot;Exact cover by whole groups (Algorithm X): choose at most k conflict-free groups of
+    size low..4 (with at least m common blocks if beta is given) so that each student in
+    `people`
+    is in exactly one. Always covers the student with the fewest possible groups first.&quot;&quot;&quot;
+    people = frozenset(range(len(adj)) if people is None else people)
+    def allowed(q):
+        if any(b in adj[a] for a, b in itertools.combinations(q, 2)): return False
+        shared = functools.reduce(lambda x, s: x &amp; beta[s], q, -1) if beta else 0
+        return beta is None or bin(shared).count(&#x27;1&#x27;) &gt;= m
+    cands = [frozenset(q) for size in range(low, CAP + 1)
+             for q in itertools.combinations(sorted(people), size) if allowed(q)]
+    through = {v: [q for q in cands if v in q] for v in people}
+    def search(left, chosen):
+        if not left: return chosen
+        g = k - len(chosen)
+        if not low * g &lt;= len(left) &lt;= CAP * g: return None    # seats must match students
+        v = min(left, key=lambda x: sum(1 for q in through[x] if q &lt;= left))
+        for q in through[v]:
+            if q &lt;= left:
+                sol = search(left - q, chosen + [q])
+                if sol: return sol
+        return None
+    sol = search(people, [])
+    return [set(q) for q in sol] if sol else None
+
+def tight_cover(adj, k):
+    &quot;&quot;&quot;Tight case: the t students who conflict with everyone sit alone, so the other n - t
+    must exactly fill k - t groups of four. Returns groups, None, or &#x27;n/a&#x27; if not tight.&quot;&quot;&quot;
+    n = len(adj); alone = [v for v in range(n) if len(adj[v]) == n - 1]
+    rest = set(range(n)) - set(alone)
+    if CAP * (k - len(alone)) != len(rest): return &#x27;n/a&#x27;
+    sol = cover(adj, k - len(alone), low=CAP, people=rest)
+    return sol + [{v} for v in alone] if sol else None
+
+def solve(adj, beta=None, lower=0):
+    &quot;&quot;&quot;Try k = L, L+1, ...; the first k that works is optimal. Returns (k, groups, proved).&quot;&quot;&quot;
+    n, K = len(adj), max_clique(adj)
+    L = max(len(K), math.ceil(n / CAP), degree_bound(adj), lower)
+    G = greedy(adj, beta)
+    for k in range(L, len(G)):
+        sol = exact(adj, k, K, beta)
+        if sol == &#x27;timeout&#x27; and beta is None:
+            sol = tight_cover(adj, k)
+            sol = &#x27;timeout&#x27; if sol == &#x27;n/a&#x27; else sol
+        if sol == &#x27;timeout&#x27;: return len(G), G, False
+        if sol: return k, sol, True
+    return len(G), G, True
+
+def common(groups, beta):
+    &quot;&quot;&quot;|M(V)| for each group: number of blocks all members share.&quot;&quot;&quot;
+    return [bin(functools.reduce(lambda m, s: m &amp; beta[s], g, -1)).count(&#x27;1&#x27;) for g in groups]
+
+def analyse(grids, avoid, rule):
+    adj, beta = conflict_graph(grids, avoid, rule)
+    n, deg = len(adj), [len(a) for a in adj]
+    k1, g1, ok1 = solve(adj)                       # Problem 1
+    noblock = sum(b == 0 for b in beta)            # A3: such students go to the instructor
+    k2, g2, ok2 = solve(adj, beta, k1 if ok1 else 0) if not noblock else (None, None, True)
+    return dict(E=sum(deg) // 2, Delta=max(deg), omega=len(max_clique(adj)),
+                L=max(len(max_clique(adj)), math.ceil(n / CAP), degree_bound(adj)),
+                kstar=k1, groups1=g1, kM=k2, groups2=g2, proved=ok1 and ok2,
+                prop3=max(deg) &lt; math.ceil(n / CAP), alone=deg.count(n - 1), noblock=noblock,
+                adj=adj, beta=beta)
+
+def choose_rule(results, n):
+    &quot;&quot;&quot;Approved rule with the minimum size built in: the strictest rule (most conflict edges)
+    for which ceil(n/4) groups of 3-4 students, each sharing a free block, exist. Under that
+    rule we then prefer a grouping in which every group shares at least two blocks.&quot;&quot;&quot;
+    for name in sorted(results, key=lambda x: -results[x][&#x27;E&#x27;]):
+        r = results[name]
+        groups = cover(r[&#x27;adj&#x27;], math.ceil(n / CAP), r[&#x27;beta&#x27;], low=3)
+        if groups:
+            better = cover(r[&#x27;adj&#x27;], math.ceil(n / CAP), r[&#x27;beta&#x27;], low=3, m=2)
+            return name, better or groups
+    return None, None
+
+def check(grids, avoid, rule, groups, meet=False, low=1):
+    &quot;&quot;&quot;Independent check from the raw cells (does not use the edge list).&quot;&quot;&quot;
+    days, r = rule
+    def blocks(s):
+        return {(d, j) for d in days for j in range(11) if grids[s][d][j] and grids[s][d][j + 1]}
+    assert sorted(v for g in groups for v in g) == list(range(len(grids)))
+    for g in groups:
+        assert low &lt;= len(g) &lt;= CAP
+        for u, v in itertools.combinations(g, 2):
+            assert (u, v) not in avoid and (v, u) not in avoid and len(blocks(u) &amp; blocks(v)) &gt;= r
+        assert not meet or set.intersection(*(blocks(s) for s in g))
+
+def simulate(n=30, seed=0, job=0.35, commute=0.5, nosat=0.3, noise=0.08, avoid_p=0.1):
+    &quot;&quot;&quot;SIMULATED class (not survey data); parameters are our own guesses.&quot;&quot;&quot;
+    rng = random.Random(seed)
+    def lectures():                                          # one section timetable
+        busy = set()
+        for d in range(5):
+            for start in rng.sample([9, 11, 13, 15], rng.choice([2, 3])):
+                busy |= {(d, start - 9), (d, start - 8)}
+        return busy
+    sections = [lectures() for _ in range(2)]
+    def session():                                           # one 2-hour weekday session
+        d, j = rng.randrange(5), rng.randrange(0, 9)
+        return {(d, j), (d, j + 1)}
+    electives = [session() | session() for _ in range(6)]   # 6 electives, 2 sessions each
+    grids = []
+    for _ in range(n):
+        busy = set(rng.choice(sections))
+        for e in rng.sample(electives, 2): busy |= e          # two elective courses
+        if rng.random() &lt; job:                                # part-time job, 3 shifts
+            for d in rng.sample(range(6), 3):
+                s = 17 if d &lt; 5 else rng.choice([9, 13])
+                busy |= {(d, h - 9) for h in range(s, s + 4)}
+        if rng.random() &lt; commute:                             # long commute: weekday evenings
+            busy |= {(d, j) for d in range(5) for j in range(9, 12)}
+        if rng.random() &lt; nosat:                                 # Saturday not available
+            busy |= {(5, j) for j in range(12)}
+        busy |= {(d, j) for d in range(6) for j in range(12) if rng.random() &lt; noise}
+        grids.append([[0 if (d, j) in busy else 1 for j in range(12)] for d in range(6)])
+    avoid = {(s, rng.choice([t for t in range(n) if t != s]))      # 10% name one classmate
+             for s in range(n) if rng.random() &lt; avoid_p}
+    return grids, avoid
+</code></pre></details>
+<details class="code"><summary><span>engine.js (browser version)</span><button type="button" data-copy="c3">Copy</button></summary><pre id="c3"><code>/* Team 3 grouping engine: a line-by-line JavaScript port of grouping.py, including Python&#x27;s
+   random number generator, so class #s here is the same simulated class as simulate(n, s). */
+&#x27;use strict&#x27;;
+const CAP = 4, ALL = [0, 1, 2, 3, 4, 5], WEEK = [0, 1, 2, 3, 4];
+const RULES = [[&#x27;(D,1)&#x27;, ALL, 1], [&#x27;(W,1)&#x27;, WEEK, 1], [&#x27;(D,2)&#x27;, ALL, 2], [&#x27;(W,2)&#x27;, WEEK, 2],
+  [&#x27;(D,3)&#x27;, ALL, 3], [&#x27;(W,3)&#x27;, WEEK, 3], [&#x27;(W,4)&#x27;, WEEK, 4], [&#x27;(W,5)&#x27;, WEEK, 5], [&#x27;(W,6)&#x27;, WEEK, 6]];
+
+/* ---------- Python&#x27;s random.Random (Mersenne Twister, CPython algorithms) ---------- */
+function PyRandom(seed) {
+  const N = 624, mt = new Uint32Array(N); let mti = N + 1;
+  function initGenrand(s) {
+    mt[0] = s &gt;&gt;&gt; 0;
+    for (mti = 1; mti &lt; N; mti++) { const p = mt[mti - 1] ^ (mt[mti - 1] &gt;&gt;&gt; 30); mt[mti] = (Math.imul(1812433253, p) + mti) &gt;&gt;&gt; 0; }
+  }
+  function initByArray(key) {
+    initGenrand(19650218); let i = 1, j = 0;
+    for (let k = Math.max(N, key.length); k; k--) {
+      const p = mt[i - 1] ^ (mt[i - 1] &gt;&gt;&gt; 30);
+      mt[i] = ((mt[i] ^ Math.imul(p, 1664525)) + key[j] + j) &gt;&gt;&gt; 0; i++; j++;
+      if (i &gt;= N) { mt[0] = mt[N - 1]; i = 1; }
+      if (j &gt;= key.length) j = 0;
+    }
+    for (let k = N - 1; k; k--) {
+      const p = mt[i - 1] ^ (mt[i - 1] &gt;&gt;&gt; 30);
+      mt[i] = ((mt[i] ^ Math.imul(p, 1566083941)) - i) &gt;&gt;&gt; 0; i++;
+      if (i &gt;= N) { mt[0] = mt[N - 1]; i = 1; }
+    }
+    mt[0] = 0x80000000;
+  }
+  function genrand() {
+    let y;
+    if (mti &gt;= N) {
+      for (let kk = 0; kk &lt; N; kk++) {
+        y = (mt[kk] &amp; 0x80000000) | (mt[(kk + 1) % N] &amp; 0x7fffffff);
+        mt[kk] = mt[(kk + 397) % N] ^ (y &gt;&gt;&gt; 1) ^ ((y &amp; 1) ? 0x9908b0df : 0);
+      }
+      mti = 0;
+    }
+    y = mt[mti++]; y ^= y &gt;&gt;&gt; 11; y ^= (y &lt;&lt; 7) &amp; 0x9d2c5680; y ^= (y &lt;&lt; 15) &amp; 0xefc60000; y ^= y &gt;&gt;&gt; 18;
+    return y &gt;&gt;&gt; 0;
+  }
+  const words = []; let s = Math.abs(seed);
+  do { words.push(s % 4294967296); s = Math.floor(s / 4294967296); } while (s &gt; 0);
+  initByArray(words);
+  const bits = n =&gt; 32 - Math.clz32(n);
+  const getrandbits = k =&gt; genrand() &gt;&gt;&gt; (32 - k);
+  const randbelow = n =&gt; { const k = bits(n); let r = getrandbits(k); while (r &gt;= n) r = getrandbits(k); return r; };
+  return {
+    random() { const a = genrand() &gt;&gt;&gt; 5, b = genrand() &gt;&gt;&gt; 6; return (a * 67108864 + b) / 9007199254740992; },
+    randrange(a, b) { return b === undefined ? randbelow(a) : a + randbelow(b - a); },
+    choice(seq) { return seq[randbelow(seq.length)]; },
+    sample(pop, k) {              // CPython&#x27;s pool method (used when the population is small)
+      const n = pop.length, pool = pop.slice(), out = [];
+      for (let i = 0; i &lt; k; i++) { const j = randbelow(n - i); out.push(pool[j]); pool[j] = pool[n - i - 1]; }
+      return out;
+    }
+  };
+}
+
+/* ---------- simulate(): a simulated class, not survey data ---------- */
+function simulate(n = 30, seed = 0, o = {}) {
+  const job = o.job ?? 0.35, commute = o.commute ?? 0.5, nosat = o.nosat ?? 0.3, noise = o.noise ?? 0.08, avoidP = o.avoid_p ?? 0.1;
+  const rng = PyRandom(seed), key = (d, j) =&gt; d * 12 + j;
+  const lectures = () =&gt; {
+    const busy = new Set();
+    for (let d = 0; d &lt; 5; d++) {
+      const c = rng.choice([2, 3]);
+      for (const st of rng.sample([9, 11, 13, 15], c)) { busy.add(key(d, st - 9)); busy.add(key(d, st - 8)); }
+    }
+    return busy;
+  };
+  const sections = [lectures(), lectures()];
+  const session = () =&gt; { const d = rng.randrange(5), j = rng.randrange(0, 9); return [key(d, j), key(d, j + 1)]; };
+  const electives = []; for (let i = 0; i &lt; 6; i++) electives.push([...session(), ...session()]);
+  const grids = [];
+  for (let s = 0; s &lt; n; s++) {
+    const busy = new Set(rng.choice(sections));
+    for (const e of rng.sample(electives, 2)) e.forEach(c =&gt; busy.add(c));
+    if (rng.random() &lt; job) {
+      for (const d of rng.sample([0, 1, 2, 3, 4, 5], 3)) {
+        const st = d &lt; 5 ? 17 : rng.choice([9, 13]);
+        for (let h = st; h &lt; st + 4; h++) busy.add(key(d, h - 9));
+      }
+    }
+    if (rng.random() &lt; commute) for (let d = 0; d &lt; 5; d++) for (let j = 9; j &lt; 12; j++) busy.add(key(d, j));
+    if (rng.random() &lt; nosat) for (let j = 0; j &lt; 12; j++) busy.add(key(5, j));
+    for (let d = 0; d &lt; 6; d++) for (let j = 0; j &lt; 12; j++) if (rng.random() &lt; noise) busy.add(key(d, j));
+    const g = []; for (let d = 0; d &lt; 6; d++) { const row = []; for (let j = 0; j &lt; 12; j++) row.push(busy.has(key(d, j)) ? 0 : 1); g.push(row); }
+    grids.push(g);
+  }
+  const avoid = new Set();
+  for (let s = 0; s &lt; n; s++) if (rng.random() &lt; avoidP) {
+    const others = []; for (let t = 0; t &lt; n; t++) if (t !== s) others.push(t);
+    avoid.add(s + &#x27;,&#x27; + rng.choice(others));
+  }
+  return { grids, avoid: [...avoid].map(x =&gt; x.split(&#x27;,&#x27;).map(Number)) };
+}
+
+/* ---------- graph model ---------- */
+const pc = x =&gt; { x -= (x &gt;&gt;&gt; 1) &amp; 0x55555555; x = (x &amp; 0x33333333) + ((x &gt;&gt;&gt; 2) &amp; 0x33333333); return (((x + (x &gt;&gt;&gt; 4)) &amp; 0x0f0f0f0f) * 0x01010101) &gt;&gt;&gt; 24; };
+const bcount = b =&gt; pc(b[0]) + pc(b[1]) + pc(b[2]);
+const band = (a, b) =&gt; [a[0] &amp; b[0], a[1] &amp; b[1], a[2] &amp; b[2]];
+const bnz = b =&gt; (b[0] | b[1] | b[2]) !== 0;
+const FULL = [0x3fffff, 0x3fffff, 0x3fffff];
+/* block (d, j) = free in hours 9+j and 10+j, i.e. the two hours from 9+j to 11+j */
+function freeBlocks(grid, days) {
+  const b = [0, 0, 0];
+  for (const d of days) for (let j = 0; j &lt; 11; j++) if (grid[d][j] &amp;&amp; grid[d][j + 1]) b[d &gt;&gt; 1] |= 1 &lt;&lt; ((d &amp; 1) * 11 + j);
+  return b;
+}
+function blockList(b) {
+  const out = [];
+  for (let d = 0; d &lt; 6; d++) for (let j = 0; j &lt; 11; j++) if ((b[d &gt;&gt; 1] &gt;&gt;&gt; ((d &amp; 1) * 11 + j)) &amp; 1) out.push([d, j]);
+  return out;
+}
+function conflictGraph(grids, avoid, days, r) {
+  const n = grids.length, beta = grids.map(g =&gt; freeBlocks(g, days)), adj = [];
+  for (let u = 0; u &lt; n; u++) adj.push(new Uint8Array(n));
+  for (let u = 0; u &lt; n; u++) for (let v = u + 1; v &lt; n; v++) if (bcount(band(beta[u], beta[v])) &lt; r) adj[u][v] = adj[v][u] = 1;
+  for (const [u, v] of avoid) adj[u][v] = adj[v][u] = 1;
+  const deg = adj.map(a =&gt; a.reduce((s, x) =&gt; s + x, 0));
+  return { adj, beta, deg, n };
+}
+const edges = G =&gt; G.deg.reduce((a, b) =&gt; a + b, 0) / 2;
+
+function maxClique(G) {                                     // Bron-Kerbosch with pivoting
+  let best = [];
+  const bk = (R, P, X) =&gt; {
+    if (!P.length &amp;&amp; !X.length &amp;&amp; R.length &gt; best.length) best = R;
+    if (!P.length || R.length + P.length &lt;= best.length) return;
+    let u = -1, ub = -1;
+    for (const w of P.concat(X)) { let c = 0; for (const p of P) c += G.adj[w][p]; if (c &gt; ub) { ub = c; u = w; } }
+    for (const v of P.filter(p =&gt; !G.adj[u][p])) {
+      bk(R.concat([v]), P.filter(p =&gt; G.adj[v][p]), X.filter(x =&gt; G.adj[v][x]));
+      P = P.filter(p =&gt; p !== v); X = X.concat([v]);
+    }
+  };
+  bk([], [...Array(G.n).keys()], []);
+  return best;
+}
+function degreeBound(G) {                                   // Proposition 4
+  let s = 0; for (const d of G.deg) s += 1 / Math.min(CAP, G.n - d);
+  return Math.ceil(s - 1e-9);
+}
+const clash = (G, v, g) =&gt; g.some(w =&gt; G.adj[v][w]);
+function greedy(G, useBeta) {                               // Welsh-Powell with capacity
+  const groups = [], masks = [], order = [...Array(G.n).keys()].sort((a, b) =&gt; G.deg[b] - G.deg[a]);
+  for (const v of order) {
+    let placed = false;
+    for (let i = 0; i &lt; groups.length; i++) {
+      if (groups[i].length &lt; CAP &amp;&amp; !clash(G, v, groups[i]) &amp;&amp; (!useBeta || bnz(band(masks[i], G.beta[v])))) {
+        groups[i].push(v); if (useBeta) masks[i] = band(masks[i], G.beta[v]); placed = true; break;
+      }
+    }
+    if (!placed) { groups.push([v]); masks.push(useBeta ? G.beta[v] : FULL); }
+  }
+  return groups;
+}
+function exact(G, k, clique, useBeta, limit = 2000000) {   // backtracking in DSATUR order
+  const n = G.n, where = new Int32Array(n).fill(-1), groups = [], masks = []; let steps = 0;
+  const fits = (v, i) =&gt; groups[i].length &lt; CAP &amp;&amp; !clash(G, v, groups[i]) &amp;&amp; (!useBeta || bnz(band(masks[i], G.beta[v])));
+  const openGroup = v =&gt; { groups.push([v]); masks.push(useBeta ? G.beta[v] : FULL); where[v] = groups.length - 1; };
+  for (const v of clique) openGroup(v);
+  const place = left =&gt; {
+    if (++steps &gt; limit) throw &#x27;timeout&#x27;;
+    const free = []; for (let v = 0; v &lt; n; v++) if (where[v] &lt; 0) free.push(v);
+    let seats = (k - groups.length) * CAP;
+    for (let i = 0; i &lt; groups.length; i++) { let c = 0; for (const v of free) if (fits(v, i)) c++; seats += Math.min(CAP - groups[i].length, c); }
+    if (seats &lt; left) return false;
+    if (left === 0) return true;
+    let best = null;
+    for (const v of free) {
+      const opts = []; for (let i = 0; i &lt; groups.length; i++) if (fits(v, i)) opts.push(i);
+      const nw = groups.length &lt; k &amp;&amp; (!useBeta || bnz(G.beta[v]));
+      if (!opts.length &amp;&amp; !nw) return false;
+      const key0 = opts.length + (nw ? 1 : 0), key1 = -G.deg[v];
+      if (!best || key0 &lt; best.k0 || (key0 === best.k0 &amp;&amp; key1 &lt; best.k1)) best = { k0: key0, k1: key1, v, opts, nw };
+    }
+    const { v, opts, nw } = best;
+    for (const i of opts) {
+      const old = masks[i]; groups[i].push(v); where[v] = i; if (useBeta) masks[i] = band(masks[i], G.beta[v]);
+      if (place(left - 1)) return true;
+      groups[i].pop(); where[v] = -1; masks[i] = old;
+    }
+    if (nw) {
+      openGroup(v);
+      if (place(left - 1)) return true;
+      groups.pop(); masks.pop(); where[v] = -1;
+    }
+    return false;
+  };
+  try { return place(n - clique.length) ? groups.map(g =&gt; g.slice()) : null; }
+  catch (e) { if (e === &#x27;timeout&#x27;) return &#x27;timeout&#x27;; throw e; }
+}
+function cover(G, k, useBeta, low = 3, people = null, m = 1) {   // exact cover (Algorithm X)
+  const P = people ? people.slice().sort((a, b) =&gt; a - b) : [...Array(G.n).keys()];
+  const cands = [];
+  const rec = (start, q, shared) =&gt; {
+    if (q.length &gt;= low &amp;&amp; (!useBeta || bcount(shared) &gt;= m)) cands.push(q.slice());
+    if (q.length === CAP) return;
+    for (let i = start; i &lt; P.length; i++) {
+      const v = P[i]; if (clash(G, v, q)) continue;
+      const sh = useBeta ? band(shared, G.beta[v]) : shared;
+      if (useBeta &amp;&amp; bcount(sh) &lt; m) continue;              // shared blocks only shrink
+      q.push(v); rec(i + 1, q, sh); q.pop();
+    }
+  };
+  rec(0, [], FULL);
+  cands.sort((x, y) =&gt; x.length - y.length);              // same order as Python: by size, then lexicographic
+  const through = {}; for (const v of P) through[v] = [];
+  cands.forEach((q, idx) =&gt; q.forEach(v =&gt; through[v].push(idx)));
+  const inLeft = new Uint8Array(G.n); P.forEach(v =&gt; inLeft[v] = 1);
+  const ok = idx =&gt; cands[idx].every(v =&gt; inLeft[v]);
+  const search = (leftCount, chosen) =&gt; {
+    if (!leftCount) return chosen;
+    const g = k - chosen.length;
+    if (!(low * g &lt;= leftCount &amp;&amp; leftCount &lt;= CAP * g)) return null;
+    let v = -1, vb = Infinity;
+    for (const x of P) if (inLeft[x]) { let c = 0; for (const idx of through[x]) if (ok(idx)) c++; if (c &lt; vb) { vb = c; v = x; } }
+    for (const idx of through[v]) if (ok(idx)) {
+      const q = cands[idx]; q.forEach(w =&gt; inLeft[w] = 0);
+      const sol = search(leftCount - q.length, chosen.concat([q]));
+      q.forEach(w =&gt; inLeft[w] = 1);
+      if (sol) return sol;
+    }
+    return null;
+  };
+  const sol = search(P.length, []);
+  return sol ? sol.map(q =&gt; q.slice()) : null;
+}
+function tightCover(G, k) {
+  const alone = []; for (let v = 0; v &lt; G.n; v++) if (G.deg[v] === G.n - 1) alone.push(v);
+  const rest = []; for (let v = 0; v &lt; G.n; v++) if (G.deg[v] !== G.n - 1) rest.push(v);
+  if (CAP * (k - alone.length) !== rest.length) return &#x27;n/a&#x27;;
+  const sol = cover(G, k - alone.length, false, CAP, rest);
+  return sol ? sol.concat(alone.map(v =&gt; [v])) : null;
+}
+function solve(G, useBeta = false, lower = 0) {             // try k = L, L+1, ...
+  const K = maxClique(G);
+  const L = Math.max(K.length, Math.ceil(G.n / CAP), degreeBound(G), lower);
+  const Gr = greedy(G, useBeta);
+  for (let k = L; k &lt; Gr.length; k++) {
+    let sol = exact(G, k, K, useBeta);
+    if (sol === &#x27;timeout&#x27; &amp;&amp; !useBeta) { sol = tightCover(G, k); if (sol === &#x27;n/a&#x27;) sol = &#x27;timeout&#x27;; }
+    if (sol === &#x27;timeout&#x27;) return { k: Gr.length, groups: Gr, proved: false, L, omega: K.length, clique: K };
+    if (sol) return { k, groups: sol, proved: true, L, omega: K.length, clique: K };
+  }
+  return { k: Gr.length, groups: Gr, proved: true, L, omega: K.length, clique: K };
+}
+const commonBlocks = (G, g) =&gt; g.reduce((m, s) =&gt; band(m, G.beta[s]), FULL);
+function chooseRule(graphs, n) {                            // the fair rule
+  const order = graphs.map((G, i) =&gt; i).sort((a, b) =&gt; edges(graphs[b]) - edges(graphs[a]));
+  for (const i of order) {
+    const groups = cover(graphs[i], Math.ceil(n / CAP), true, 3);
+    if (groups) {
+      const better = cover(graphs[i], Math.ceil(n / CAP), true, 3, null, 2);
+      return { index: i, groups: better || groups, two: !!better };
+    }
+  }
+  return null;
+}
+function check(grids, avoid, days, r, groups, meet, low) {  // independent check from raw cells
+  const blocks = s =&gt; { const out = new Set(); for (const d of days) for (let j = 0; j &lt; 11; j++) if (grids[s][d][j] &amp;&amp; grids[s][d][j + 1]) out.add(d * 11 + j); return out; };
+  const all = groups.flat().sort((a, b) =&gt; a - b);
+  if (all.length !== grids.length || all.some((v, i) =&gt; v !== i)) return &#x27;not every student exactly once&#x27;;
+  const av = new Set(avoid.map(([a, b]) =&gt; a + &#x27;,&#x27; + b));
+  for (const g of groups) {
+    if (g.length &lt; low || g.length &gt; CAP) return &#x27;group size&#x27;;
+    for (let a = 0; a &lt; g.length; a++) for (let b = a + 1; b &lt; g.length; b++) {
+      const u = g[a], v = g[b];
+      if (av.has(u + &#x27;,&#x27; + v) || av.has(v + &#x27;,&#x27; + u)) return &#x27;avoid request broken&#x27;;
+      const bu = blocks(u); let c = 0; for (const x of blocks(v)) if (bu.has(x)) c++;
+      if (c &lt; r) return &#x27;too few shared blocks&#x27;;
+    }
+    if (meet) { let inter = blocks(g[0]); for (const s of g.slice(1)) { const bs = blocks(s); inter = new Set([...inter].filter(x =&gt; bs.has(x))); } if (!inter.size) return &#x27;no common block&#x27;; }
+  }
+  return &#x27;ok&#x27;;
+}
+
+const ENGINE = { CAP, RULES, PyRandom, simulate, conflictGraph, edges, maxClique, degreeBound, greedy, exact, cover, solve, chooseRule, check, commonBlocks, blockList, bcount };
+if (typeof module !== &#x27;undefined&#x27;) module.exports = ENGINE;
+</code></pre></details>
+<details class="code"><summary><span>run_all.py</span><button type="button" data-copy="c2">Copy</button></summary><pre id="c2"><code>&quot;&quot;&quot;Team 3, D6: tests and results. All classes are SIMULATED (not survey data).&quot;&quot;&quot;
+import math, statistics, time
+from collections import Counter
+from grouping import *
+
+mean = statistics.mean
+RULES = {&#x27;(D,1)&#x27;: (ALL, 1), &#x27;(W,1)&#x27;: (WEEK, 1), &#x27;(D,2)&#x27;: (ALL, 2), &#x27;(W,2)&#x27;: (WEEK, 2),
+         &#x27;(D,3)&#x27;: (ALL, 3), &#x27;(W,3)&#x27;: (WEEK, 3), &#x27;(W,4)&#x27;: (WEEK, 4), &#x27;(W,5)&#x27;: (WEEK, 5),
+         &#x27;(W,6)&#x27;: (WEEK, 6)}
+STRICTER = [(&#x27;(D,1)&#x27;, &#x27;(W,1)&#x27;), (&#x27;(D,1)&#x27;, &#x27;(D,2)&#x27;), (&#x27;(W,1)&#x27;, &#x27;(W,2)&#x27;), (&#x27;(D,2)&#x27;, &#x27;(W,2)&#x27;),
+            (&#x27;(D,2)&#x27;, &#x27;(D,3)&#x27;), (&#x27;(D,3)&#x27;, &#x27;(W,3)&#x27;), (&#x27;(W,2)&#x27;, &#x27;(W,3)&#x27;), (&#x27;(W,3)&#x27;, &#x27;(W,4)&#x27;),
+            (&#x27;(W,4)&#x27;, &#x27;(W,5)&#x27;), (&#x27;(W,5)&#x27;, &#x27;(W,6)&#x27;)]           # pairs ordered by Proposition 2
+
+def grid_from(free):                       # free = set of (day, hour); other cells busy
+    return [[int((d, 9 + j) in free) for j in range(12)] for d in range(6)]
+
+def all_free(n):
+    return [[[1] * 12 for _ in range(6)] for _ in range(n)]
+
+def run(grids, avoid, rule):               # solve, then check both groupings independently
+    r = analyse(grids, avoid, rule)
+    check(grids, avoid, rule, r[&#x27;groups1&#x27;])
+    if r[&#x27;groups2&#x27;]:
+        check(grids, avoid, rule, r[&#x27;groups2&#x27;], meet=True)
+    return r
+
+def class_report(grids, avoid):
+    &quot;&quot;&quot;All rules, Proposition 2 check, the approved rule, and a 3-4 grouping under it.&quot;&quot;&quot;
+    n = len(grids)
+    res = {name: run(grids, avoid, rule) for name, rule in RULES.items()}
+    for a, b in STRICTER:                                     # Proposition 2
+        if res[a][&#x27;proved&#x27;] and res[b][&#x27;proved&#x27;]:
+            assert res[a][&#x27;kstar&#x27;] &lt;= res[b][&#x27;kstar&#x27;]
+            assert res[b][&#x27;kM&#x27;] is None or res[a][&#x27;kM&#x27;] &lt;= res[b][&#x27;kM&#x27;]
+    best, groups = choose_rule(res, n)
+    out = dict(res=res, rule=best, groups=groups)
+    if best:
+        check(grids, avoid, RULES[best], groups, meet=True, low=3)
+        out.update(M=common(groups, res[best][&#x27;beta&#x27;]), sizes=sorted(map(len, groups)))
+    return out
+
+if __name__ == &#x27;__main__&#x27;:
+    t0 = time.perf_counter()
+    # Test 1: the hand example (Fri/Sat, cells 16-18, s2 named s5; Mon-Thu busy, so W = {Fri})
+    rows = [&#x27;111011&#x27;, &#x27;110111&#x27;, &#x27;011110&#x27;, &#x27;111101&#x27;, &#x27;111111&#x27;, &#x27;110011&#x27;]
+    hand = [grid_from({(4 + c // 3, 16 + c % 3) for c, x in enumerate(r) if x == &#x27;1&#x27;})
+            for r in rows]
+    rep = class_report(hand, {(1, 4)})
+    assert [rep[&#x27;res&#x27;][x][&#x27;kstar&#x27;] for x in (&#x27;(D,1)&#x27;, &#x27;(W,1)&#x27;, &#x27;(D,2)&#x27;, &#x27;(W,2)&#x27;)] == [2, 2, 3, 4]
+    assert rep[&#x27;rule&#x27;] == &#x27;(W,1)&#x27; and rep[&#x27;sizes&#x27;] == [3, 3]
+    print(&#x27;Test 1 passed: hand example k* = 2, 2, 3, 4; approved rule (W,1); groups 3 + 3&#x27;)
+
+    # Test 2: known answers
+    for n in (13, 30, 33):
+        assert run(all_free(n), set(), (ALL, 1))[&#x27;kstar&#x27;] == math.ceil(n / 4)
+    apart = [grid_from({(d, 9), (d, 10)}) for d in range(6)]   # student d free only on day d
+    assert run(apart, set(), (ALL, 1))[&#x27;kstar&#x27;] == 6
+    star = run(all_free(10), {(0, v) for v in range(1, 10)}, (ALL, 1))
+    assert (star[&#x27;omega&#x27;], star[&#x27;L&#x27;], star[&#x27;kstar&#x27;]) == (2, 4, 4)
+    print(&#x27;Test 2 passed: no conflicts 4/8/9, all pairs conflict 6, star 4&#x27;)
+
+    # Test 3: 100 simulated classes of 30 students (baseline settings)
+    base = [class_report(*simulate(30, seed)) for seed in range(100)]
+    print(&#x27;Test 3: rule, |E|, Delta, prop3, k*=8, mean k*, range, kM&gt;k*, alone, k*&gt;L, unproved&#x27;)
+    for name in RULES:
+        rs = [c[&#x27;res&#x27;][name] for c in base]; k = [r[&#x27;kstar&#x27;] for r in rs]
+        print(f&quot;  {name} {mean(r[&#x27;E&#x27;] for r in rs):5.1f} {mean(r[&#x27;Delta&#x27;] for r in rs):4.1f} &quot;
+              f&quot;{sum(r[&#x27;prop3&#x27;] for r in rs):3d} {k.count(8):3d} {mean(k):5.2f} &quot;
+              f&quot;{min(k)}-{max(k)} &quot;
+              f&quot;{sum(r[&#x27;kM&#x27;] &gt; r[&#x27;kstar&#x27;] for r in rs)} {mean(r[&#x27;alone&#x27;] for r in rs):.2f} &quot;
+              f&quot;{sum(r[&#x27;kstar&#x27;] &gt; r[&#x27;L&#x27;] for r in rs)} {sum(not r[&#x27;proved&#x27;] for r in rs)}&quot;)
+    loose = []
+    for c in base:                                  # same preference for two blocks under (D,1)
+        a, b = c[&#x27;res&#x27;][&#x27;(D,1)&#x27;][&#x27;adj&#x27;], c[&#x27;res&#x27;][&#x27;(D,1)&#x27;][&#x27;beta&#x27;]
+        loose.append(cover(a, 8, b, m=2) or cover(a, 8, b))
+    loose_M = [common(g, c[&#x27;res&#x27;][&#x27;(D,1)&#x27;][&#x27;beta&#x27;]) for g, c in zip(loose, base)]
+    print(&#x27;Test 4: approved rule per class:&#x27;, sorted(Counter(c[&#x27;rule&#x27;] for c in base).items()))
+    print(f&quot;  classes with 8 groups of 3-4 under it: {sum(c[&#x27;rule&#x27;] is not None for c in base)}; &quot;
+          f&quot;sizes {Counter(tuple(c[&#x27;sizes&#x27;]) for c in base)}&quot;)
+    approved_M = [m for c in base for m in c[&#x27;M&#x27;]]
+    print(f&quot;  common blocks per group: approved rule mean {mean(approved_M):.1f}, &quot;
+          f&quot;worst group mean {mean(min(c[&#x27;M&#x27;]) for c in base):.1f}; (D,1) mean &quot;
+          f&quot;{mean(m for M in loose_M for m in M):.1f}, worst {mean(min(M) for M in loose_M):.1f}&quot;)
+    print(f&quot;  groups with only one common block: approved rule {approved_M.count(1)} of &quot;
+          f&quot;{len(approved_M)}; classes where every group has two or more: &quot;
+          f&quot;{sum(min(c[&#x27;M&#x27;]) &gt;= 2 for c in base)} of 100; (D,1): &quot;
+          f&quot;{sum(M.count(1) for M in loose_M)} groups, &quot;
+          f&quot;{sum(min(M) &gt;= 2 for M in loose_M)} classes&quot;)
+
+    # Test 5: sensitivity to the simulation settings (20 new classes per scenario)
+    print(&#x27;Test 5: scenario | k* under (D,1): mean, range, =ceil(n/4) | fair rule exists | rules&#x27;)
+    for label, n, kw in [(&#x27;baseline&#x27;, 30, {}),
+                         (&#x27;more avoid requests (30%)&#x27;, 30, dict(avoid_p=0.3)),
+                         (&#x27;no Saturday for anyone&#x27;, 30, dict(nosat=1.0)),
+                         (&#x27;busier (jobs 70%, 15% random busy)&#x27;, 30, dict(job=0.7, noise=0.15)),
+                         (&#x27;much busier (jobs 90%, commute 80%, 30% busy)&#x27;, 30,
+                          dict(job=0.9, commute=0.8, noise=0.3)),
+                         (&#x27;extremely busy (+45% busy, Saturday 60% off)&#x27;, 30,
+                          dict(job=0.9, commute=0.9, noise=0.45, nosat=0.6)),
+                         (&#x27;class of 20&#x27;, 20, {})]:
+        reps = [class_report(*simulate(n, 1000 + s, **kw)) for s in range(20)]
+        k1 = [c[&#x27;res&#x27;][&#x27;(D,1)&#x27;][&#x27;kstar&#x27;] for c in reps]
+        open_runs = [(s, x) for s, c in enumerate(reps) for x in RULES
+                     if not c[&#x27;res&#x27;][x][&#x27;proved&#x27;]]
+        assert all(c[&#x27;res&#x27;][&#x27;(D,1)&#x27;][&#x27;proved&#x27;] for c in reps)
+        print(f&quot;  {label}: {mean(k1):.2f} {min(k1)}-{max(k1)} {k1.count(math.ceil(n / 4))}/20 | &quot;
+              f&quot;{sum(c[&#x27;rule&#x27;] is not None for c in reps)}/20 | &quot;
+              f&quot;{sorted(Counter(c[&#x27;rule&#x27;] for c in reps if c[&#x27;rule&#x27;]).items())} | &quot;
+              f&quot;unproved runs: {open_runs} | students with no free block under (D,1): &quot;
+              f&quot;{sum(c[&#x27;res&#x27;][&#x27;(D,1)&#x27;][&#x27;noblock&#x27;] for c in reps)}&quot;)
+    print(f&#x27;All groupings passed the checker. Total time {time.perf_counter() - t0:.0f}s&#x27;)
+</code></pre></details>
+</div>
+</section>
+
+<section class="band alt" id="story">
+<div class="wrap">
+<h2>How we built it</h2>
+<p class="muted" style="max-width:70ch">The project grew in six graded steps over the semester, each one using the instructor’s feedback on the last.</p>
+<ol class="tl">
+<li><span class="wk">Week 4 · D1</span><p>Problem exploration: we chose the grouping problem and why it matters.</p></li>
+<li><span class="wk">Week 5 · D2</span><p>Problem narrative: the question, what counts as a conflict, and a survey in which the instructor replaces names with random codes.</p></li>
+<li><span class="wk">Week 7 · D3</span><p>Approach plan: graph coloring with a size limit, lower and upper bounds, and a verification plan.</p></li>
+<li><span class="wk">Week 8 · D4</span><p>Mathematical model: notation, assumptions, the formal problems and Propositions 1 to 3, with a hand-checked six-student example.</p></li>
+<li><span class="wk">Week 9 · D5</span><p>First program and results: exact search, our degree bound (Proposition 4), and 100 simulated classes.</p></li>
+<li><span class="wk">Week 10 · D6</span><p>Draft report: DSATUR ordering, exact cover, the fair rule with groups of three or four, and sensitivity tests.</p></li>
+<li><span class="wk">Week 11</span><p>Final report and this presentation.</p></li>
+</ol>
+</div>
+</section>
+
+<footer class="band">
+<div class="wrap">
+<p><b>Team 3:</b> Mehemmedsalih Nasibli, Nasib Suleymanov, Aykhan Damirchiyev, Ravan Guliyev, Omar Alirzayev. Lecturer: Samra Aghayeva.</p>
+<p>Main sources: Oakley, Felder, Brent &amp; Elhajj (2004), Turning student groups into effective teams; Rosen (2019), Discrete Mathematics and Its Applications; Hansen, Hertz &amp; Kuplinsky (1993); Hajnal &amp; Szemerédi (1970); Brélaz (1979); Knuth (2000).</p>
+</div>
+</footer>
+
+<script>
+{
+const P = {"A": [250, 150], "B": [390, 150], "C": [390, 280], "D": [250, 280], "E": [144, 98], "F": [332, 40], "G": [503, 390], "H": [348, 384], "I": [50, 357], "J": [551, 214]};
+const E = [['A','B'],['A','C'],['A','D'],['B','C'],['B','D'],['C','D'],['A','E'],['B','F'],['C','G'],['D','H'],['E','F'],['G','H'],['E','I'],['H','J'],['F','J']];
+const CLIQUE = new Set(['A','B','C','D']);
+const ANSWER = {A:1,F:1,G:1,I:1,B:2,E:2,H:2,C:3,J:3,D:4};
+const COL = ['var(--free)','var(--blue)','var(--orange)','var(--slate)','var(--mustard)'];
+const TXT = ['var(--ink)','#FFFFFF','#16222E','#FFFFFF','#16222E'];
+const NAMES = Object.keys(P);
+let grp = {}; let showClique = false;
+NAMES.forEach(n => grp[n] = 0);
+const svg = document.getElementById('g');
+const ns = 'http://www.w3.org/2000/svg';
+const mk = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+const edgeEls = E.map(([u, v]) => { const l = mk('line', {x1: P[u][0], y1: P[u][1], x2: P[v][0], y2: P[v][1], class: 'edge', 'stroke-linecap': 'round'}); svg.appendChild(l); return l; });
+const nodeEls = {};
+NAMES.forEach(n => {
+  const gEl = mk('g', {class: 'node', tabindex: '0', role: 'button'});
+  const ring = mk('circle', {cx: P[n][0], cy: P[n][1], r: 31, class: 'ring', fill: 'none', stroke: 'transparent', 'stroke-width': 4});
+  const fill = mk('circle', {cx: P[n][0], cy: P[n][1], r: 25, class: 'fill', 'stroke-width': 3});
+  const t = mk('text', {x: P[n][0], y: P[n][1] + 7, 'text-anchor': 'middle'}); t.textContent = n;
+  const hit = mk('circle', {cx: P[n][0], cy: P[n][1], r: 42, fill: 'transparent'});
+  gEl.append(hit, ring, fill, t); svg.appendChild(gEl);
+  const cycle = () => { grp[n] = (grp[n] + 1) % 5; render(); };
+  gEl.addEventListener('click', cycle);
+  gEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cycle(); } });
+  nodeEls[n] = {gEl, ring, fill, t};
+});
+document.getElementById('legend').innerHTML = [1, 2, 3, 4].map(i => '<span><i style="background:' + COL[i] + '"></i>Group ' + i + '</span>').join('') + '<span><i style="background:var(--free);border:2px solid var(--ink)"></i>No group yet</span>';
+function render() {
+  const size = {}; NAMES.forEach(n => { if (grp[n]) size[grp[n]] = (size[grp[n]] || 0) + 1; });
+  let bad = 0;
+  E.forEach(([u, v], i) => {
+    const clash = grp[u] && grp[u] === grp[v]; if (clash) bad++;
+    const inClique = showClique && CLIQUE.has(u) && CLIQUE.has(v);
+    const l = edgeEls[i];
+    l.setAttribute('stroke', clash ? 'var(--bad)' : inClique ? 'var(--orange)' : 'var(--edge)');
+    l.setAttribute('stroke-width', clash ? 7 : inClique ? 6 : 3);
+    l.setAttribute('stroke-dasharray', inClique && !clash ? '2 10' : '');
+  });
+  NAMES.forEach(n => {
+    const {gEl, ring, fill, t} = nodeEls[n]; const k = grp[n];
+    const over = k && size[k] > 4;
+    fill.setAttribute('fill', COL[k]); fill.setAttribute('stroke', k ? 'transparent' : 'var(--ink)');
+    t.setAttribute('fill', TXT[k]);
+    ring.setAttribute('stroke', over ? 'var(--bad)' : (showClique && CLIQUE.has(n)) ? 'var(--orange)' : 'transparent');
+    gEl.setAttribute('aria-label', 'Student ' + n + ', ' + (k ? 'group ' + k : 'no group') + '. Press to change group.');
+  });
+  const used = Object.keys(size).length, placed = NAMES.filter(n => grp[n]).length;
+  const overfull = Object.values(size).some(s => s > 4);
+  document.getElementById('sUsed').textContent = used;
+  document.getElementById('sBad').textContent = bad;
+  document.getElementById('sPlaced').textContent = placed + '/10';
+  const m = document.getElementById('msg'); m.className = 'msg';
+  if (bad) { m.className = 'msg bad'; m.textContent = bad === 1 ? 'One conflict: a red line joins two students in the same group.' : bad + ' conflicts: red lines join students in the same group.'; }
+  else if (overfull) { m.className = 'msg bad'; m.textContent = 'A group has more than four students (red ring).'; }
+  else if (placed < 10) { m.textContent = placed ? placed + ' of 10 placed, no conflicts so far.' : 'Seats alone say 3 groups are enough: 10 students, four per group. Give it a try.'; }
+  else if (used === 4) { m.className = 'msg ok'; m.textContent = 'Valid, and optimal: 4 groups is the minimum. Can you see why 3 is impossible?'; document.getElementById('why').classList.add('show'); }
+  else { m.className = 'msg ok'; m.textContent = 'Valid, with ' + used + ' groups. Can you do it with fewer?'; }
+}
+document.getElementById('bClique').addEventListener('click', () => { showClique = !showClique; document.getElementById('bClique').textContent = showClique ? 'Hide the clique' : 'Show the hidden clique'; document.getElementById('why').classList.toggle('show', showClique || document.getElementById('why').classList.contains('show')); render(); });
+document.getElementById('bAnswer').addEventListener('click', () => { NAMES.forEach(n => grp[n] = ANSWER[n]); render(); });
+document.getElementById('bReset').addEventListener('click', () => { NAMES.forEach(n => grp[n] = 0); showClique = false; document.getElementById('bClique').textContent = 'Show the hidden clique'; document.getElementById('why').classList.remove('show'); render(); });
+render();
+const R = [['(D, 1)', 0, 0], ['(W, 1)', 0, 1], ['(D, 2)', 0, 0], ['(D, 3)', 6, 3], ['(W, 2)', 1, 17], ['(W, 3)', 20, 27], ['(W, 4)', 46, 26], ['(W, 5)', 73, 22], ['(W, 6)', 96, 4]];
+const bar = (v, c) => '<div class="bar ' + (v ? c : 'z') + '" style="width:' + Math.max(v, 1) + '%" title="' + v + ' of 100"></div>';
+document.getElementById('chart').innerHTML = R.map(([n, a, b]) => '<div class="row"><code>' + n + '</code><div class="bars">' + bar(a, 'b') + bar(b, 'o') + '</div><span class="v">' + a + ' · ' + b + '</span></div>').join('');
+document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async e => {
+  e.preventDefault();
+  try { await navigator.clipboard.writeText(document.getElementById(btn.dataset.copy).textContent); btn.textContent = 'Copied'; }
+  catch (err) { btn.textContent = 'Select and copy'; }
+  setTimeout(() => btn.textContent = 'Copy', 1800);
+}));
+}
+</script>
+<script id="engine-src">/* Team 3 grouping engine: a line-by-line JavaScript port of grouping.py, including Python's
+   random number generator, so class #s here is the same simulated class as simulate(n, s). */
+'use strict';
+const CAP = 4, ALL = [0, 1, 2, 3, 4, 5], WEEK = [0, 1, 2, 3, 4];
+const RULES = [['(D,1)', ALL, 1], ['(W,1)', WEEK, 1], ['(D,2)', ALL, 2], ['(W,2)', WEEK, 2],
+  ['(D,3)', ALL, 3], ['(W,3)', WEEK, 3], ['(W,4)', WEEK, 4], ['(W,5)', WEEK, 5], ['(W,6)', WEEK, 6]];
+
+/* ---------- Python's random.Random (Mersenne Twister, CPython algorithms) ---------- */
+function PyRandom(seed) {
+  const N = 624, mt = new Uint32Array(N); let mti = N + 1;
+  function initGenrand(s) {
+    mt[0] = s >>> 0;
+    for (mti = 1; mti < N; mti++) { const p = mt[mti - 1] ^ (mt[mti - 1] >>> 30); mt[mti] = (Math.imul(1812433253, p) + mti) >>> 0; }
+  }
+  function initByArray(key) {
+    initGenrand(19650218); let i = 1, j = 0;
+    for (let k = Math.max(N, key.length); k; k--) {
+      const p = mt[i - 1] ^ (mt[i - 1] >>> 30);
+      mt[i] = ((mt[i] ^ Math.imul(p, 1664525)) + key[j] + j) >>> 0; i++; j++;
+      if (i >= N) { mt[0] = mt[N - 1]; i = 1; }
+      if (j >= key.length) j = 0;
+    }
+    for (let k = N - 1; k; k--) {
+      const p = mt[i - 1] ^ (mt[i - 1] >>> 30);
+      mt[i] = ((mt[i] ^ Math.imul(p, 1566083941)) - i) >>> 0; i++;
+      if (i >= N) { mt[0] = mt[N - 1]; i = 1; }
+    }
+    mt[0] = 0x80000000;
+  }
+  function genrand() {
+    let y;
+    if (mti >= N) {
+      for (let kk = 0; kk < N; kk++) {
+        y = (mt[kk] & 0x80000000) | (mt[(kk + 1) % N] & 0x7fffffff);
+        mt[kk] = mt[(kk + 397) % N] ^ (y >>> 1) ^ ((y & 1) ? 0x9908b0df : 0);
+      }
+      mti = 0;
+    }
+    y = mt[mti++]; y ^= y >>> 11; y ^= (y << 7) & 0x9d2c5680; y ^= (y << 15) & 0xefc60000; y ^= y >>> 18;
+    return y >>> 0;
+  }
+  const words = []; let s = Math.abs(seed);
+  do { words.push(s % 4294967296); s = Math.floor(s / 4294967296); } while (s > 0);
+  initByArray(words);
+  const bits = n => 32 - Math.clz32(n);
+  const getrandbits = k => genrand() >>> (32 - k);
+  const randbelow = n => { const k = bits(n); let r = getrandbits(k); while (r >= n) r = getrandbits(k); return r; };
+  return {
+    random() { const a = genrand() >>> 5, b = genrand() >>> 6; return (a * 67108864 + b) / 9007199254740992; },
+    randrange(a, b) { return b === undefined ? randbelow(a) : a + randbelow(b - a); },
+    choice(seq) { return seq[randbelow(seq.length)]; },
+    sample(pop, k) {              // CPython's pool method (used when the population is small)
+      const n = pop.length, pool = pop.slice(), out = [];
+      for (let i = 0; i < k; i++) { const j = randbelow(n - i); out.push(pool[j]); pool[j] = pool[n - i - 1]; }
+      return out;
+    }
+  };
+}
+
+/* ---------- simulate(): a simulated class, not survey data ---------- */
+function simulate(n = 30, seed = 0, o = {}) {
+  const job = o.job ?? 0.35, commute = o.commute ?? 0.5, nosat = o.nosat ?? 0.3, noise = o.noise ?? 0.08, avoidP = o.avoid_p ?? 0.1;
+  const rng = PyRandom(seed), key = (d, j) => d * 12 + j;
+  const lectures = () => {
+    const busy = new Set();
+    for (let d = 0; d < 5; d++) {
+      const c = rng.choice([2, 3]);
+      for (const st of rng.sample([9, 11, 13, 15], c)) { busy.add(key(d, st - 9)); busy.add(key(d, st - 8)); }
+    }
+    return busy;
+  };
+  const sections = [lectures(), lectures()];
+  const session = () => { const d = rng.randrange(5), j = rng.randrange(0, 9); return [key(d, j), key(d, j + 1)]; };
+  const electives = []; for (let i = 0; i < 6; i++) electives.push([...session(), ...session()]);
+  const grids = [];
+  for (let s = 0; s < n; s++) {
+    const busy = new Set(rng.choice(sections));
+    for (const e of rng.sample(electives, 2)) e.forEach(c => busy.add(c));
+    if (rng.random() < job) {
+      for (const d of rng.sample([0, 1, 2, 3, 4, 5], 3)) {
+        const st = d < 5 ? 17 : rng.choice([9, 13]);
+        for (let h = st; h < st + 4; h++) busy.add(key(d, h - 9));
+      }
+    }
+    if (rng.random() < commute) for (let d = 0; d < 5; d++) for (let j = 9; j < 12; j++) busy.add(key(d, j));
+    if (rng.random() < nosat) for (let j = 0; j < 12; j++) busy.add(key(5, j));
+    for (let d = 0; d < 6; d++) for (let j = 0; j < 12; j++) if (rng.random() < noise) busy.add(key(d, j));
+    const g = []; for (let d = 0; d < 6; d++) { const row = []; for (let j = 0; j < 12; j++) row.push(busy.has(key(d, j)) ? 0 : 1); g.push(row); }
+    grids.push(g);
+  }
+  const avoid = new Set();
+  for (let s = 0; s < n; s++) if (rng.random() < avoidP) {
+    const others = []; for (let t = 0; t < n; t++) if (t !== s) others.push(t);
+    avoid.add(s + ',' + rng.choice(others));
+  }
+  return { grids, avoid: [...avoid].map(x => x.split(',').map(Number)) };
+}
+
+/* ---------- graph model ---------- */
+const pc = x => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; };
+const bcount = b => pc(b[0]) + pc(b[1]) + pc(b[2]);
+const band = (a, b) => [a[0] & b[0], a[1] & b[1], a[2] & b[2]];
+const bnz = b => (b[0] | b[1] | b[2]) !== 0;
+const FULL = [0x3fffff, 0x3fffff, 0x3fffff];
+/* block (d, j) = free in hours 9+j and 10+j, i.e. the two hours from 9+j to 11+j */
+function freeBlocks(grid, days) {
+  const b = [0, 0, 0];
+  for (const d of days) for (let j = 0; j < 11; j++) if (grid[d][j] && grid[d][j + 1]) b[d >> 1] |= 1 << ((d & 1) * 11 + j);
+  return b;
+}
+function blockList(b) {
+  const out = [];
+  for (let d = 0; d < 6; d++) for (let j = 0; j < 11; j++) if ((b[d >> 1] >>> ((d & 1) * 11 + j)) & 1) out.push([d, j]);
+  return out;
+}
+function conflictGraph(grids, avoid, days, r) {
+  const n = grids.length, beta = grids.map(g => freeBlocks(g, days)), adj = [];
+  for (let u = 0; u < n; u++) adj.push(new Uint8Array(n));
+  for (let u = 0; u < n; u++) for (let v = u + 1; v < n; v++) if (bcount(band(beta[u], beta[v])) < r) adj[u][v] = adj[v][u] = 1;
+  for (const [u, v] of avoid) adj[u][v] = adj[v][u] = 1;
+  const deg = adj.map(a => a.reduce((s, x) => s + x, 0));
+  return { adj, beta, deg, n };
+}
+const edges = G => G.deg.reduce((a, b) => a + b, 0) / 2;
+
+function maxClique(G) {                                     // Bron-Kerbosch with pivoting
+  let best = [];
+  const bk = (R, P, X) => {
+    if (!P.length && !X.length && R.length > best.length) best = R;
+    if (!P.length || R.length + P.length <= best.length) return;
+    let u = -1, ub = -1;
+    for (const w of P.concat(X)) { let c = 0; for (const p of P) c += G.adj[w][p]; if (c > ub) { ub = c; u = w; } }
+    for (const v of P.filter(p => !G.adj[u][p])) {
+      bk(R.concat([v]), P.filter(p => G.adj[v][p]), X.filter(x => G.adj[v][x]));
+      P = P.filter(p => p !== v); X = X.concat([v]);
+    }
+  };
+  bk([], [...Array(G.n).keys()], []);
+  return best;
+}
+function degreeBound(G) {                                   // Proposition 4
+  let s = 0; for (const d of G.deg) s += 1 / Math.min(CAP, G.n - d);
+  return Math.ceil(s - 1e-9);
+}
+const clash = (G, v, g) => g.some(w => G.adj[v][w]);
+function greedy(G, useBeta) {                               // Welsh-Powell with capacity
+  const groups = [], masks = [], order = [...Array(G.n).keys()].sort((a, b) => G.deg[b] - G.deg[a]);
+  for (const v of order) {
+    let placed = false;
+    for (let i = 0; i < groups.length; i++) {
+      if (groups[i].length < CAP && !clash(G, v, groups[i]) && (!useBeta || bnz(band(masks[i], G.beta[v])))) {
+        groups[i].push(v); if (useBeta) masks[i] = band(masks[i], G.beta[v]); placed = true; break;
+      }
+    }
+    if (!placed) { groups.push([v]); masks.push(useBeta ? G.beta[v] : FULL); }
+  }
+  return groups;
+}
+function exact(G, k, clique, useBeta, limit = 2000000) {   // backtracking in DSATUR order
+  const n = G.n, where = new Int32Array(n).fill(-1), groups = [], masks = []; let steps = 0;
+  const fits = (v, i) => groups[i].length < CAP && !clash(G, v, groups[i]) && (!useBeta || bnz(band(masks[i], G.beta[v])));
+  const openGroup = v => { groups.push([v]); masks.push(useBeta ? G.beta[v] : FULL); where[v] = groups.length - 1; };
+  for (const v of clique) openGroup(v);
+  const place = left => {
+    if (++steps > limit) throw 'timeout';
+    const free = []; for (let v = 0; v < n; v++) if (where[v] < 0) free.push(v);
+    let seats = (k - groups.length) * CAP;
+    for (let i = 0; i < groups.length; i++) { let c = 0; for (const v of free) if (fits(v, i)) c++; seats += Math.min(CAP - groups[i].length, c); }
+    if (seats < left) return false;
+    if (left === 0) return true;
+    let best = null;
+    for (const v of free) {
+      const opts = []; for (let i = 0; i < groups.length; i++) if (fits(v, i)) opts.push(i);
+      const nw = groups.length < k && (!useBeta || bnz(G.beta[v]));
+      if (!opts.length && !nw) return false;
+      const key0 = opts.length + (nw ? 1 : 0), key1 = -G.deg[v];
+      if (!best || key0 < best.k0 || (key0 === best.k0 && key1 < best.k1)) best = { k0: key0, k1: key1, v, opts, nw };
+    }
+    const { v, opts, nw } = best;
+    for (const i of opts) {
+      const old = masks[i]; groups[i].push(v); where[v] = i; if (useBeta) masks[i] = band(masks[i], G.beta[v]);
+      if (place(left - 1)) return true;
+      groups[i].pop(); where[v] = -1; masks[i] = old;
+    }
+    if (nw) {
+      openGroup(v);
+      if (place(left - 1)) return true;
+      groups.pop(); masks.pop(); where[v] = -1;
+    }
+    return false;
+  };
+  try { return place(n - clique.length) ? groups.map(g => g.slice()) : null; }
+  catch (e) { if (e === 'timeout') return 'timeout'; throw e; }
+}
+function cover(G, k, useBeta, low = 3, people = null, m = 1) {   // exact cover (Algorithm X)
+  const P = people ? people.slice().sort((a, b) => a - b) : [...Array(G.n).keys()];
+  const cands = [];
+  const rec = (start, q, shared) => {
+    if (q.length >= low && (!useBeta || bcount(shared) >= m)) cands.push(q.slice());
+    if (q.length === CAP) return;
+    for (let i = start; i < P.length; i++) {
+      const v = P[i]; if (clash(G, v, q)) continue;
+      const sh = useBeta ? band(shared, G.beta[v]) : shared;
+      if (useBeta && bcount(sh) < m) continue;              // shared blocks only shrink
+      q.push(v); rec(i + 1, q, sh); q.pop();
+    }
+  };
+  rec(0, [], FULL);
+  cands.sort((x, y) => x.length - y.length);              // same order as Python: by size, then lexicographic
+  const through = {}; for (const v of P) through[v] = [];
+  cands.forEach((q, idx) => q.forEach(v => through[v].push(idx)));
+  const inLeft = new Uint8Array(G.n); P.forEach(v => inLeft[v] = 1);
+  const ok = idx => cands[idx].every(v => inLeft[v]);
+  const search = (leftCount, chosen) => {
+    if (!leftCount) return chosen;
+    const g = k - chosen.length;
+    if (!(low * g <= leftCount && leftCount <= CAP * g)) return null;
+    let v = -1, vb = Infinity;
+    for (const x of P) if (inLeft[x]) { let c = 0; for (const idx of through[x]) if (ok(idx)) c++; if (c < vb) { vb = c; v = x; } }
+    for (const idx of through[v]) if (ok(idx)) {
+      const q = cands[idx]; q.forEach(w => inLeft[w] = 0);
+      const sol = search(leftCount - q.length, chosen.concat([q]));
+      q.forEach(w => inLeft[w] = 1);
+      if (sol) return sol;
+    }
+    return null;
+  };
+  const sol = search(P.length, []);
+  return sol ? sol.map(q => q.slice()) : null;
+}
+function tightCover(G, k) {
+  const alone = []; for (let v = 0; v < G.n; v++) if (G.deg[v] === G.n - 1) alone.push(v);
+  const rest = []; for (let v = 0; v < G.n; v++) if (G.deg[v] !== G.n - 1) rest.push(v);
+  if (CAP * (k - alone.length) !== rest.length) return 'n/a';
+  const sol = cover(G, k - alone.length, false, CAP, rest);
+  return sol ? sol.concat(alone.map(v => [v])) : null;
+}
+function solve(G, useBeta = false, lower = 0) {             // try k = L, L+1, ...
+  const K = maxClique(G);
+  const L = Math.max(K.length, Math.ceil(G.n / CAP), degreeBound(G), lower);
+  const Gr = greedy(G, useBeta);
+  for (let k = L; k < Gr.length; k++) {
+    let sol = exact(G, k, K, useBeta);
+    if (sol === 'timeout' && !useBeta) { sol = tightCover(G, k); if (sol === 'n/a') sol = 'timeout'; }
+    if (sol === 'timeout') return { k: Gr.length, groups: Gr, proved: false, L, omega: K.length, clique: K };
+    if (sol) return { k, groups: sol, proved: true, L, omega: K.length, clique: K };
+  }
+  return { k: Gr.length, groups: Gr, proved: true, L, omega: K.length, clique: K };
+}
+const commonBlocks = (G, g) => g.reduce((m, s) => band(m, G.beta[s]), FULL);
+function chooseRule(graphs, n) {                            // the fair rule
+  const order = graphs.map((G, i) => i).sort((a, b) => edges(graphs[b]) - edges(graphs[a]));
+  for (const i of order) {
+    const groups = cover(graphs[i], Math.ceil(n / CAP), true, 3);
+    if (groups) {
+      const better = cover(graphs[i], Math.ceil(n / CAP), true, 3, null, 2);
+      return { index: i, groups: better || groups, two: !!better };
+    }
+  }
+  return null;
+}
+function check(grids, avoid, days, r, groups, meet, low) {  // independent check from raw cells
+  const blocks = s => { const out = new Set(); for (const d of days) for (let j = 0; j < 11; j++) if (grids[s][d][j] && grids[s][d][j + 1]) out.add(d * 11 + j); return out; };
+  const all = groups.flat().sort((a, b) => a - b);
+  if (all.length !== grids.length || all.some((v, i) => v !== i)) return 'not every student exactly once';
+  const av = new Set(avoid.map(([a, b]) => a + ',' + b));
+  for (const g of groups) {
+    if (g.length < low || g.length > CAP) return 'group size';
+    for (let a = 0; a < g.length; a++) for (let b = a + 1; b < g.length; b++) {
+      const u = g[a], v = g[b];
+      if (av.has(u + ',' + v) || av.has(v + ',' + u)) return 'avoid request broken';
+      const bu = blocks(u); let c = 0; for (const x of blocks(v)) if (bu.has(x)) c++;
+      if (c < r) return 'too few shared blocks';
+    }
+    if (meet) { let inter = blocks(g[0]); for (const s of g.slice(1)) { const bs = blocks(s); inter = new Set([...inter].filter(x => bs.has(x))); } if (!inter.size) return 'no common block'; }
+  }
+  return 'ok';
+}
+
+const ENGINE = { CAP, RULES, PyRandom, simulate, conflictGraph, edges, maxClique, degreeBound, greedy, exact, cover, solve, chooseRule, check, commonBlocks, blockList, bcount };
+if (typeof module !== 'undefined') module.exports = ENGINE;
+</script>
+<script id="runner-src">
+const MODES = { normal: {}, nosat: { nosat: 1.0 }, busier: { job: 0.7, noise: 0.15 },
+  much: { job: 0.9, commute: 0.8, noise: 0.3 }, extreme: { job: 0.9, commute: 0.9, noise: 0.45, nosat: 0.6 } };
+function* runJob(E, msg) {
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const t0 = now(), n = msg.n;
+  const { grids, avoid } = E.simulate(n, msg.seed, MODES[msg.mode] || {});
+  const heat = [];
+  for (let d = 0; d < 6; d++) { const row = []; for (let j = 0; j < 11; j++) { let c = 0; for (const g of grids) if (g[d][j] && g[d][j + 1]) c++; row.push(c); } heat.push(row); }
+  const graphs = E.RULES.map(([, days, r]) => E.conflictGraph(grids, avoid, days, r));
+  const noblock = graphs[0].beta.filter(b => E.bcount(b) === 0).length;
+  yield { type: 'class', heat, noblock, avoid: avoid.length, E: graphs.map(E.edges) };
+  const tidy = gs => gs.map(g => g.slice().sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]);
+  const f = E.chooseRule(graphs, n);
+  if (f) {
+    const groups = tidy(f.groups), [, days, r] = E.RULES[f.index];
+    yield { type: 'fair', index: f.index, groups, two: f.two, blocks: groups.map(g => E.blockList(E.commonBlocks(graphs[f.index], g))),
+      check: E.check(grids, avoid, days, r, groups, true, 3), ms: now() - t0 };
+  } else {
+    const s = E.solve(graphs[0]), groups = tidy(s.groups);
+    yield { type: 'nofair', k: s.k, proved: s.proved, groups, blocks: groups.map(g => E.blockList(E.commonBlocks(graphs[0], g))),
+      check: E.check(grids, avoid, E.RULES[0][1], E.RULES[0][2], groups, false, 1), ms: now() - t0 };
+  }
+  for (let i = 0; i < E.RULES.length; i++) {
+    const s = E.solve(graphs[i]);
+    yield { type: 'rule', i, E: E.edges(graphs[i]), L: s.L, k: s.k, proved: s.proved,
+      check: E.check(grids, avoid, E.RULES[i][1], E.RULES[i][2], s.groups, false, 1) };
+  }
+  yield { type: 'done', ms: now() - t0 };
+}
+if (typeof module !== 'undefined') module.exports.runJob = runJob;
+</script>
+<script>{
+const $ = id => document.getElementById(id);
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const name = v => 'S' + String(v + 1).padStart(2, '0');
+const blockText = ([d, j]) => DAYS[d] + ' ' + (9 + j) + '–' + (11 + j);
+const ruleText = i => { const [nm, days, r] = ENGINE.RULES[i]; return [nm, r, days.length === 6 ? 'Monday to Saturday' : 'weekdays']; };
+let worker = null, useWorker = true, token = 0, state = null;
+const SRC = $('engine-src').textContent + '\n' + $('runner-src').textContent +
+  '\nonmessage = e => { for (const m of runJob(ENGINE, e.data)) postMessage(Object.assign(m, {token: e.data.token})); };';
+
+function start() {
+  const n = +$('cN').value, seed = Math.max(0, Math.min(999999, Math.floor(+$('cSeed').value || 0)));
+  $('cSeed').value = seed;
+  const msg = { n, seed, mode: $('cMode').value, token: ++token };
+  state = { n, sel: 0, blocks: [], rules: [] };
+  $('rHead').innerHTML = '<p class="muted">Running our program on class ' + seed + '…</p>';
+  $('rCards').innerHTML = ''; $('rHeat').innerHTML = '';
+  $('rRules').innerHTML = ENGINE.RULES.map(([nm]) => '<tr><td>' + nm + '</td><td class="dim">…</td><td class="dim">…</td><td class="dim">working…</td></tr>').join('');
+  if (worker) { worker.terminate(); worker = null; }
+  if (useWorker) {
+    try {
+      worker = new Worker(URL.createObjectURL(new Blob([SRC], { type: 'text/javascript' })));
+      worker.onmessage = e => { if (e.data.token === token) handle(e.data); };
+      worker.onerror = () => { useWorker = false; worker && worker.terminate(); worker = null; start(); };
+      worker.postMessage(msg);
+      return;
+    } catch (err) { useWorker = false; }
+  }
+  const it = runJob(ENGINE, msg), my = token;              // fallback: run on the page, step by step
+  const step = () => { if (my !== token) return; const r = it.next(); if (!r.done) { handle(r.value); setTimeout(step, 0); } };
+  setTimeout(step, 0);
+}
+
+function handle(m) {
+  if (m.type === 'class') { state.heat = m.heat; state.noblock = m.noblock; state.avoid = m.avoid; drawHeat(); }
+  else if (m.type === 'fair' || m.type === 'nofair') { state.res = m; state.blocks = m.blocks; drawHead(); drawCards(); drawHeat(); }
+  else if (m.type === 'rule') { state.rules[m.i] = m; drawRules(); }
+  else if (m.type === 'done') { state.total = m.ms; drawHead(); }
+}
+
+function drawHead() {
+  const m = state.res, n = state.n, k = Math.ceil(n / 4), sizes = {};
+  m.groups.forEach(g => sizes[g.length] = (sizes[g.length] || 0) + 1);
+  const sz = Object.keys(sizes).sort((a, b) => b - a).map(s => sizes[s] + ' of ' + s).join(', ');
+  const ok = m.check === 'ok' ? '<span class="chip ok">Independent check passed ✓</span>' : '<span class="chip">Check: ' + m.check + '</span>';
+  const time = '<span class="chip">' + (state.total ? 'Whole run ' + (state.total / 1000).toFixed(2) : 'Groups in ' + (m.ms / 1000).toFixed(2)) + ' s</span>';
+  const av = state.avoid ? state.avoid + ' “please not with” request' + (state.avoid > 1 ? 's' : '') + ', all respected. ' : '';
+  if (m.type === 'fair') {
+    const [nm, r, span] = ruleText(m.index);
+    $('rHead').innerHTML = '<p class="big1">' + m.groups.length + ' groups, the fewest possible for ' + n + ' students</p>' +
+      '<p class="muted">Fair rule <b>' + nm + '</b>: students in the same group share at least ' + r + ' free two-hour block' + (r > 1 ? 's' : '') + ' (' + span + '). It is the strictest of the nine rules that still allows ' + k + ' groups of three or four with a common free time. ' + av + '</p>' +
+      '<div class="chips"><span class="chip">' + sz + '</span>' + (m.two ? '<span class="chip ok">Every group has 2+ common free blocks</span>' : '') + ok + time + '</div>';
+  } else {
+    $('rHead').innerHTML = '<p class="big1">No fair rule for this class</p>' +
+      '<p class="muted">The timetables are too full: ' + (state.noblock ? state.noblock + ' student' + (state.noblock > 1 ? 's have' : ' has') + ' no free two-hour block at all, and ' : '') + 'there is no way to make ' + k + ' groups of three or four in which every group shares a free time. Our report handles this case too: below are the fewest conflict-free groups under the loosest rule (D,1), which is ' + m.k + (m.proved ? ' (proved optimal)' : '') + '. Students with no free time are passed to the instructor (assumption A3). ' + av + '</p>' +
+      '<div class="chips"><span class="chip">' + m.groups.length + ' groups: ' + sz + '</span>' + ok + time + '</div>';
+  }
+}
+
+function drawCards() {
+  const m = state.res;
+  $('rCards').innerHTML = m.groups.map((g, i) => {
+    const b = m.blocks[i], when = b.length ? b.slice(0, 3).map(blockText).join(', ') + (b.length > 3 ? ' and ' + (b.length - 3) + ' more' : '') : 'No common free time';
+    return '<button type="button" class="gc" data-i="' + i + '" aria-pressed="' + (i === state.sel) + '"><span class="t">Group ' + (i + 1) + ' · ' + g.length + ' students · ' + b.length + ' common block' + (b.length === 1 ? '' : 's') + '</span>' +
+      '<span class="m">' + g.map(v => '<span>' + name(v) + '</span>').join('') + '</span><span class="w">' + when + '</span></button>';
+  }).join('');
+  $('rCards').querySelectorAll('.gc').forEach(btn => btn.addEventListener('click', () => {
+    state.sel = +btn.dataset.i; $('rCards').querySelectorAll('.gc').forEach(x => x.setAttribute('aria-pressed', x === btn)); drawHeat();
+  }));
+}
+
+function drawHeat() {
+  if (!state.heat) return;
+  const n = state.n, sel = new Set((state.blocks[state.sel] || []).map(([d, j]) => d * 11 + j));
+  let h = '<div class="heat" role="table" aria-label="Students free in each two-hour block"><span></span>';
+  for (let j = 0; j < 11; j++) h += '<span class="h">' + (9 + j) + '</span>';
+  for (let d = 0; d < 6; d++) {
+    h += '<span class="d">' + DAYS[d] + '</span>';
+    for (let j = 0; j < 11; j++) {
+      const v = state.heat[d][j], p = Math.round(6 + 84 * v / n);
+      const isSel = sel.has(d * 11 + j);
+      h += '<span class="c' + (isSel ? ' sel' : '') + '" title="' + blockText([d, j]) + ': ' + v + ' of ' + n + ' free' + (isSel ? ', the selected group can meet' : '') + '" style="background:color-mix(in srgb,var(--blue) ' + p + '%,var(--card));color:' + (p > 52 ? '#fff' : 'var(--ink)') + '">' + v + '</span>';
+    }
+  }
+  h += '</div><div class="hkey"><span>0 free</span><span class="g">' + [6, 27, 48, 69, 90].map(p => '<i style="background:color-mix(in srgb,var(--blue) ' + p + '%,var(--card))"></i>').join('') + '</span><span>all ' + n + ' free</span><span style="margin-left:10px"><span class="o"></span> selected group can meet</span></div>' +
+    '<p class="muted small" style="margin-top:6px">Columns give the start hour of each two-hour block, so 13 means 13:00–15:00.</p>';
+  $('rHeat').innerHTML = h;
+}
+
+function drawRules() {
+  const n = state.n, fair = state.res && state.res.type === 'fair' ? state.res.index : -1;
+  $('rRules').innerHTML = ENGINE.RULES.map(([nm], i) => {
+    const r = state.rules[i];
+    const tag = i === fair ? '<span class="tag">fair rule</span>' : '';
+    if (!r) return '<tr' + (i === fair ? ' class="fair"' : '') + '><td>' + nm + tag + '</td><td class="dim">…</td><td class="dim">…</td><td class="dim">working…</td></tr>';
+    const k = r.proved ? '<b>' + r.k + '</b>' + (r.check === 'ok' ? '' : ' ⚠') : '≤ ' + r.k + ' <span class="dim">(search stopped)</span>';
+    return '<tr' + (i === fair ? ' class="fair"' : '') + '><td>' + nm + tag + '</td><td>' + r.E + '</td><td>' + r.L + '</td><td>' + k + (r.k > Math.ceil(n / 4) ? ' <span class="dim">+' + (r.k - Math.ceil(n / 4)) + '</span>' : '') + '</td></tr>';
+  }).join('');
+}
+
+let t = null;
+const soon = () => { clearTimeout(t); t = setTimeout(start, 350); };
+$('cRun').addEventListener('click', start);
+$('cNew').addEventListener('click', () => { $('cSeed').value = 100 + Math.floor(Math.random() * 999800); start(); });
+$('cSeed').addEventListener('input', soon);
+$('cSeed').addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
+$('cN').addEventListener('change', start);
+$('cMode').addEventListener('change', start);
+start();
+}
+</script>
+</body>
+</html>
